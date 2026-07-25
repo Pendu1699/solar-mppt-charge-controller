@@ -3279,6 +3279,12 @@
 		)
 	)
 	(junction
+		(at 105.41 99.06)
+		(diameter 0)
+		(color 0 0 0 0)
+		(uuid "205f63ec-d4b1-4946-9645-65c86ed6cc9a")
+	)
+	(junction
 		(at 195.58 104.14)
 		(diameter 0)
 		(color 0 0 0 0)
@@ -3309,12 +3315,6 @@
 		(uuid "62cc9e34-412a-4178-81b7-4c44920913e6")
 	)
 	(junction
-		(at 105.41 99.06)
-		(diameter 0)
-		(color 0 0 0 0)
-		(uuid "6a345f60-ba2e-4d13-9214-53531d83afe9")
-	)
-	(junction
 		(at 182.88 104.14)
 		(diameter 0)
 		(color 0 0 0 0)
@@ -3327,6 +3327,12 @@
 		(uuid "b2b326a2-8e2c-4c23-a6cb-4fd3f9e14742")
 	)
 	(junction
+		(at 92.71 99.06)
+		(diameter 0)
+		(color 0 0 0 0)
+		(uuid "b8e953b3-2a7b-4e87-923f-b6fea405c78b")
+	)
+	(junction
 		(at 139.7 111.76)
 		(diameter 0)
 		(color 0 0 0 0)
@@ -3337,12 +3343,6 @@
 		(diameter 0)
 		(color 0 0 0 0)
 		(uuid "c3e851f0-de92-4715-b0d6-85e868d1d4d3")
-	)
-	(junction
-		(at 92.71 99.06)
-		(diameter 0)
-		(color 0 0 0 0)
-		(uuid "d2020061-7bc0-493a-b6a6-09fd72ee6b93")
 	)
 	(junction
 		(at 124.46 99.06)
@@ -4002,16 +4002,6 @@
 		)
 		(uuid "3a367cb3-32c1-4d9e-9fa7-795b9d6fc494")
 	)
-	(label "FUSE_OUT"
-		(at 93.98 99.06 270)
-		(effects
-			(font
-				(size 0.508 0.508)
-			)
-			(justify right bottom)
-		)
-		(uuid "3a737a69-001f-4615-a909-ba56ac157bcc")
-	)
 	(label "I2C_SDA"
 		(at 118.11 60.96 0)
 		(effects
@@ -4122,6 +4112,16 @@
 		)
 		(uuid "b74f3edb-7b27-4877-86b7-8384af39804b")
 	)
+	(label "FUSE_OUT"
+		(at 95.25 99.06 270)
+		(effects
+			(font
+				(size 0.508 0.508)
+			)
+			(justify right bottom)
+		)
+		(uuid "be84847e-9035-4843-8afa-b1b72d47a368")
+	)
 	(label "PANEL_IN"
 		(at 97.79 53.34 180)
 		(effects
@@ -4161,6 +4161,16 @@
 			(justify left bottom)
 		)
 		(uuid "df8c4451-2568-4ef8-97cd-21a074f2ee82")
+	)
+	(label "SOLAR_POS"
+		(at 82.55 99.06 270)
+		(effects
+			(font
+				(size 0.508 0.508)
+			)
+			(justify right bottom)
+		)
+		(uuid "eaee60a8-65cb-4fd7-b8be-a79344be9a96")
 	)
 	(label "VOUT"
 		(at 67.31 154.94 180)
