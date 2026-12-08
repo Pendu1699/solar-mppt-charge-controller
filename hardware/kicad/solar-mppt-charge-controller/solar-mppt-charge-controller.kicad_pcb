@@ -7,6 +7,13 @@
 		(legacy_teardrops no)
 	)
 	(paper "A4")
+	(title_block
+		(title "Solar MPPT Charge Controller")
+		(date "2026-12-08")
+		(rev "A")
+		(comment 1 "ESP32 + LM2596 buck + MCP4131 digipot + dual INA226")
+		(comment 2 "github.com/Pendu1699/solar-mppt-charge-controller")
+	)
 	(layers
 		(0 "F.Cu" signal)
 		(2 "B.Cu" signal)
