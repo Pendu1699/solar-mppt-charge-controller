@@ -67,9 +67,9 @@ mv -f "$IMG/$NAME.svg" "$IMG/schematic.svg"
 
 if [[ $RENDER == 1 ]]; then
   step "3D renders"
-  run pcb render --side top    --quality high --width 1600 --height 1100 --zoom 0.95 -o "$IMG/pcb-3d-top.png" "$PCB"
-  run pcb render --side bottom --quality high --width 1600 --height 1100 --zoom 0.95 -o "$IMG/pcb-3d-bottom.png" "$PCB"
-  run pcb render --side top --rotate '-35,0,25' --perspective --quality high \
+  run pcb render --side top    --quality high --background opaque --width 1600 --height 1100 --zoom 0.95 -o "$IMG/pcb-3d-top.png" "$PCB"
+  run pcb render --side bottom --quality high --background opaque --width 1600 --height 1100 --zoom 0.95 -o "$IMG/pcb-3d-bottom.png" "$PCB"
+  run pcb render --side top --rotate '-35,0,25' --perspective --quality high --background opaque \
     --width 1600 --height 1100 -o "$IMG/pcb-3d-angle.png" "$PCB"
 fi
 
