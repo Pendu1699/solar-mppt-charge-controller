@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<!-- Concept telemetry dashboard used as the laptop-screen texture in the
+     enclosure render. Values are simulated, not measured. -->
+<html><head><meta charset="utf-8"><style>
+  * { box-sizing: border-box; margin: 0; }
+  body { width: 1600px; height: 1000px; background: #0f1419; color: #e6edf3;
+         font: 15px -apple-system, "Helvetica Neue", Arial, sans-serif; padding: 28px 34px; }
+  header { display: flex; align-items: center; gap: 14px; margin-bottom: 22px; }
+  .dot { width: 12px; height: 12px; border-radius: 50%; background: #3fb950; box-shadow: 0 0 10px #3fb950; }
+  h1 { font-size: 24px; font-weight: 600; letter-spacing: .2px; }
+  .sub { color: #8b949e; margin-left: auto; font-size: 14px; }
+  .tiles { display: grid; grid-template-columns: repeat(5, 1fr); gap: 16px; margin-bottom: 18px; }
+  .tile { background: #161b22; border: 1px solid #30363d; border-radius: 10px; padding: 16px 18px; }
+  .lbl { color: #8b949e; font-size: 13px; text-transform: uppercase; letter-spacing: .8px; }
+  .val { font-size: 38px; font-weight: 600; margin-top: 6px; font-variant-numeric: tabular-nums; }
+  .val small { font-size: 18px; color: #8b949e; font-weight: 500; margin-left: 4px; }
+  .meta { color: #8b949e; font-size: 13px; margin-top: 4px; }
+  .grid { display: grid; grid-template-columns: 1.6fr 1fr; gap: 16px; }
+  .card { background: #161b22; border: 1px solid #30363d; border-radius: 10px; padding: 16px 18px; }
+  .card h2 { font-size: 15px; font-weight: 600; margin-bottom: 10px; color: #c9d1d9; }
+  .legend { display: flex; gap: 18px; color: #8b949e; font-size: 13px; margin-bottom: 4px; }
+  .sw { display: inline-block; width: 12px; height: 3px; vertical-align: middle; margin-right: 6px; border-radius: 2px; }
+  table { width: 100%; border-collapse: collapse; font-size: 14px; font-variant-numeric: tabular-nums; }
+  td, th { padding: 7px 4px; border-bottom: 1px solid #21262d; text-align: right; }
+  th { color: #8b949e; font-weight: 500; } td:first-child, th:first-child { text-align: left; }
+  .ok { color: #3fb950; } .warm { color: #d29922; }
+</style></head><body>
+<header><span class="dot"></span><h1>Solar MPPT Charge Controller</h1>
+  <span class="sub">ESP32 · /dev/cu.usbserial-0001 · 115200 baud · Rev B · simulated data</span></header>
+
+<div class="tiles">
+  <div class="tile"><div class="lbl">Panel</div><div class="val">17.2<small>V</small></div><div class="meta">1.04 A · INA226 0x40</div></div>
+  <div class="tile"><div class="lbl">Panel power</div><div class="val" style="color:#f2a33a">17.9<small>W</small></div><div class="meta">MPP tracked · 98.9 %</div></div>
+  <div class="tile"><div class="lbl">Battery</div><div class="val">13.4<small>V</small></div><div class="meta">1.16 A charging · 0x41</div></div>
+  <div class="tile"><div class="lbl">Efficiency</div><div class="val" style="color:#3fb950">86.9<small>%</small></div><div class="meta">P<sub>out</sub> 15.5 W</div></div>
+  <div class="tile"><div class="lbl">MPPT</div><div class="val" style="font-size:30px;padding-top:6px">P&amp;O <small>n = 118</small></div><div class="meta">step ±1 · 250 ms loop</div></div>
+</div>
+
+<div class="grid">
+  <div class="card"><h2>Power — last 10 minutes</h2>
+    <div class="legend"><span><span class="sw" style="background:#f2a33a"></span>Panel W</span><span><span class="sw" style="background:#58a6ff"></span>Battery W</span></div>
+    <svg id="ts" width="890" height="380"></svg></div>
+  <div class="card"><h2>Panel P–V sweep</h2>
+    <div class="legend"><span><span class="sw" style="background:#f2a33a"></span>P (W)</span><span><span class="sw" style="background:#a371f7"></span>I (A)</span></div>
+    <svg id="pv" width="520" height="380"></svg></div>
+</div>
+
+<div class="card" style="margin-top:16px"><h2>Recent samples</h2>
+  <table><tr><th>Time</th><th>V<sub>pv</sub></th><th>I<sub>pv</sub></th><th>P<sub>pv</sub></th><th>V<sub>bat</sub></th><th>I<sub>bat</sub></th><th>η</th><th>Pot</th><th>State</th></tr>
+  <tbody id="rows"></tbody></table></div>
+
+<script>
+const NS = 'http://www.w3.org/2000/svg';
+function el(svg, tag, attrs) { const e = document.createElementNS(NS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); svg.appendChild(e); return e; }
+function axes(svg, w, h, pad, ymax, yt, xl) {
+  for (let i = 0; i <= 4; i++) { const y = pad.t + (h - pad.t - pad.b) * i / 4;
+    el(svg, 'line', { x1: pad.l, x2: w - pad.r, y1: y, y2: y, stroke: '#21262d' });
+    el(svg, 'text', { x: pad.l - 8, y: y + 4, fill: '#8b949e', 'font-size': 12, 'text-anchor': 'end' }).textContent = (ymax * (1 - i / 4)).toFixed(yt); }
+  xl.forEach(([t, f]) => el(svg, 'text', { x: pad.l + (w - pad.l - pad.r) * f, y: h - 6, fill: '#8b949e', 'font-size': 12, 'text-anchor': 'middle' }).textContent = t);
+}
+function line(svg, pts, color, w = 2.5) { el(svg, 'polyline', { points: pts.map(p => p.join(',')).join(' '), fill: 'none', stroke: color, 'stroke-width': w, 'stroke-linejoin': 'round' }); }
+
+// time series: irradiance with a passing cloud, P&O ripple
+const ts = document.getElementById('ts'), W = 890, H = 380, P = { l: 44, r: 10, t: 10, b: 26 }, N = 240;
+axes(ts, W, H, P, 24, 0, [['-10 min', 0], ['-5 min', .5], ['now', 1]]);
+let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+const pin = [], pout = [];
+for (let i = 0; i < N; i++) {
+  const cloud = 1 - 0.55 * Math.exp(-Math.pow((i - 95) / 18, 2)) - 0.25 * Math.exp(-Math.pow((i - 150) / 9, 2));
+  const p = 17.9 * cloud * (1 + 0.012 * Math.sin(i * 1.7)) + (rnd() - .5) * .35;
+  pin.push(p); pout.push(p * (0.85 + 0.02 * cloud) + (rnd() - .5) * .2);
+}
+const sx = i => P.l + (W - P.l - P.r) * i / (N - 1), sy = v => P.t + (H - P.t - P.b) * (1 - v / 24);
+line(ts, pin.map((v, i) => [sx(i), sy(v)]), '#f2a33a'); line(ts, pout.map((v, i) => [sx(i), sy(v)]), '#58a6ff');
+
+// P-V / I-V curve of a ~20 W panel
+const pv = document.getElementById('pv'), W2 = 520, H2 = 380, P2 = { l: 40, r: 12, t: 10, b: 26 };
+axes(pv, W2, H2, P2, 20, 0, [['0 V', 0], ['11 V', .5], ['22 V', 1]]);
+const Isc = 1.17, Voc = 21.8, curve = [];
+for (let k = 0; k <= 100; k++) { const v = Voc * k / 100; const i = Isc * (1 - Math.exp((v - Voc) / 2.1)) / (1 - Math.exp(-Voc / 2.1)); curve.push([v, Math.max(i, 0)]); }
+const px = v => P2.l + (W2 - P2.l - P2.r) * v / 22, py = v => P2.t + (H2 - P2.t - P2.b) * (1 - v / 20);
+line(pv, curve.map(([v, i]) => [px(v), py(i * 15)]), '#a371f7', 2);
+line(pv, curve.map(([v, i]) => [px(v), py(v * i)]), '#f2a33a', 2.5);
+const mpp = curve.reduce((a, b) => (b[0] * b[1] > a[0] * a[1] ? b : a));
+el(pv, 'line', { x1: px(mpp[0]), x2: px(mpp[0]), y1: py(0), y2: py(mpp[0] * mpp[1]), stroke: '#8b949e', 'stroke-dasharray': '4 4' });
+el(pv, 'circle', { cx: px(mpp[0]), cy: py(mpp[0] * mpp[1]), r: 6, fill: '#f2a33a', stroke: '#0f1419', 'stroke-width': 2 });
+el(pv, 'text', { x: px(mpp[0]) - 12, y: py(mpp[0] * mpp[1]) + 4, fill: '#e6edf3', 'font-size': 13, 'text-anchor': 'end' }).textContent = `MPP ${(mpp[0] * mpp[1]).toFixed(1)} W @ ${mpp[0].toFixed(1)} V`;
+
+// table
+const rows = document.getElementById('rows');
+const data = [['14:32:08', 17.2, 1.042, 13.4, 1.160, 118], ['14:32:07', 17.3, 1.036, 13.4, 1.155, 117], ['14:32:06', 17.1, 1.047, 13.4, 1.158, 118], ['14:32:05', 17.2, 1.041, 13.4, 1.159, 119], ['14:32:04', 17.3, 1.035, 13.4, 1.154, 118]];
+data.forEach(([t, v, i, vb, ib, n], k) => { const p = v * i, po = vb * ib;
+  rows.insertAdjacentHTML('beforeend', `<tr><td>${t}</td><td>${v.toFixed(2)} V</td><td>${i.toFixed(3)} A</td><td>${p.toFixed(2)} W</td><td>${vb.toFixed(2)} V</td><td>${ib.toFixed(3)} A</td><td>${(100 * po / p).toFixed(1)} %</td><td>${n}</td><td class="${k ? 'ok' : 'warm'}">${k ? 'tracking' : 'perturb +1'}</td></tr>`); });
+</script></body></html>
