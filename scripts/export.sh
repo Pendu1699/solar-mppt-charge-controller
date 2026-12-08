@@ -73,5 +73,9 @@ if [[ $RENDER == 1 ]]; then
     --width 1600 --height 1100 -o "$IMG/pcb-3d-angle.png" "$PCB"
 fi
 
+step "Board 3D model for the enclosure render"
+run pcb export glb --subst-models --include-tracks --include-pads --include-zones \
+  --include-silkscreen --include-soldermask -o "$ROOT/enclosure/render/board.glb" "$PCB"
+
 step "Done"
 echo "Outputs: hardware/fabrication/, docs/schematic.pdf, images/"

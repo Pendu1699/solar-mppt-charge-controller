@@ -13,6 +13,7 @@ _autosave-*
 hardware/fabrication/gerbers/
 hardware/fabrication/*.zip
 hardware/fabrication/*.rpt
+enclosure/render/board.glb
 
 # OS / tooling
 .DS_Store
