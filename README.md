@@ -5,14 +5,14 @@ An ESP32-controlled solar charge controller on a custom two-layer PCB. An LM2596
 ![KiCad 10](https://img.shields.io/badge/KiCad-10.0-314cb0?logo=kicad&logoColor=white)
 ![Layers](https://img.shields.io/badge/PCB-2%20layer%20%C2%B7%20106%20%C3%97%2072%20mm-2e7d32)
 ![DRC](https://img.shields.io/badge/DRC-0%20violations-2e7d32)
-![Status](https://img.shields.io/badge/status-Rev%20A%20design%20review-orange)
+![Status](https://img.shields.io/badge/status-Rev%20B%20%C2%B7%20unbuilt-yellow)
 ![License](https://img.shields.io/badge/license-MIT-blue)
 
 <p align="center">
-  <img src="images/pcb-3d-angle.png" width="720" alt="3D render of the Rev A board">
+  <img src="images/pcb-3d-angle.png" width="720" alt="3D render of the Rev B board">
 </p>
 
-> **Rev A has known circuit errors and should not be fabricated.** A design review after layout found problems in the buck stage and in current sensing. See [Known issues](#known-issues-rev-a). Rev B will fix them.
+> **Rev B** fixes the circuit errors found in the Rev A design review: the buck freewheel diode, both current shunts, the input fuse, and the INA226 footprint. It passes ERC, DRC and the schematic-to-PCB parity check with zero issues, but it has not been built or bench-tested yet. See the [revision history](#revision-history).
 
 ---
 
@@ -22,7 +22,7 @@ An ESP32-controlled solar charge controller on a custom two-layer PCB. An LM2596
 - [Hardware](#hardware)
 - [Repository layout](#repository-layout)
 - [Building the outputs](#building-the-outputs)
-- [Known issues (Rev A)](#known-issues-rev-a)
+- [Revision history](#revision-history)
 - [Roadmap](#roadmap)
 - [Design notes](docs/design-notes.md)
 
@@ -53,18 +53,18 @@ flowchart LR
 |---|---|---|
 | U1 | LM2596S-ADJ (TO-263-5) | 3 A buck regulator |
 | U2 | MCP4131-103 (DIP-8) | 10 kΩ, 7-bit SPI digipot in the feedback divider |
-| U3, U4 | INA226 | Panel-side and output-side V/I/P monitors |
+| U3, U4 | INA226 (VSSOP-10) | Panel-side and output-side V/I/P monitors |
 | L1 | 100 µH | Buck inductor |
 | D1 | 1N5822 | Reverse-polarity protection |
 | D2 | 1N5822 | Buck freewheel diode |
-| R2, R3 | 0.1 Ω 2512 | Current shunts |
+| R2, R3 | 20 mΩ 2512, 1 W | Current shunts, in series with the panel input and the load output (±4.1 A range) |
 | C1 / C2 | 100 µF / 220 µF | Input and output bulk capacitance |
 | F1 | 1812 SMD fuse | Input overcurrent protection |
 | J1–J4 | 2.54 mm headers | Solar in, load out, ESP32 DevKit, UART debug |
 
 The full BOM is in [`hardware/fabrication/bom.csv`](hardware/fabrication/bom.csv). The schematic is available as a [PDF](docs/schematic.pdf) or an [SVG](images/schematic.svg).
 
-**Board:** 105.6 × 72.0 mm, 2 layers, 1.6 mm FR-4, 1.5 mm power traces, GND pour, four M3 mounting holes. It passes DRC with 0 violations and 0 unconnected pads.
+**Board:** 105.6 × 72.0 mm, 2 layers, 1.6 mm FR-4, 1.5 mm power traces, GND pour, four M3 mounting holes. It passes ERC, DRC (0 violations, 0 unconnected) and the schematic-to-PCB parity check.
 
 ### ESP32 header (J3) signal map
 
@@ -119,28 +119,38 @@ Gerbers are written to `hardware/fabrication/gerbers/` and zipped as `hardware/f
 
 To open the design, launch KiCad and open `hardware/kicad/solar-mppt-charge-controller/solar-mppt-charge-controller.kicad_pro`.
 
-## Known issues (Rev A)
+## Revision history
 
-A netlist review after layout found the following problems. DRC can't catch them, because the copper matches the schematic. The errors are in the schematic itself. Details and the planned fixes are in [design-notes.md](docs/design-notes.md#rev-a-design-review).
+### Rev B (current)
 
-| # | Severity | Issue |
+A netlist review of Rev A against the LM2596 and INA226 datasheet reference circuits found errors that DRC could not catch, because the copper matched the schematic. The errors were in the schematic itself. Rev B fixes them in both the schematic and the layout. Details are in [design-notes.md](docs/design-notes.md#rev-a-design-review).
+
+| # | Rev A problem | Rev B fix |
 |---|---|---|
-| 1 | 🔴 Critical | **D2 freewheel diode is on the output (`VOUT`) instead of the switch node** (U1 OUT / L1). The switch node has no freewheel path, so the converter will not regulate and U1 is likely to fail. |
-| 2 | 🔴 Critical | **The current shunts R2 and R3 are not in series with the current path.** Each shunt connects only to its INA226 inputs. Panel and load current flow around them, so the current readings will be about 0 A and MPPT cannot work. |
-| 3 | 🟠 Major | **F1 is shorted.** Both pads are on net `SOLAR_POS`, which leaves no overcurrent protection. ERC flags the dangling `FUSE_OUT` label. |
-| 4 | 🟠 Major | **The INA226 footprint is SOIC-10**, but the INA226 is sold only in VSSOP-10 (3 × 3 mm, 0.5 mm pitch). The part will not fit the pads. |
-| 5 | 🟡 Minor | **The 0.1 Ω shunts limit measurement to 0.82 A.** That is the INA226's ±81.92 mV full scale. Use 20 mΩ to cover the LM2596's 3 A. |
-| 6 | 🟡 Minor | **J3 is a 2×15 header with 2.54 mm row spacing.** That does not match an ESP32 DevKit's row spacing, so the DevKit needs jumper wires. Rev B should use two 1×15 sockets at the DevKit's pitch. |
-| 7 | ⚪ Cosmetic | Mounting holes show `REF**` silkscreen and fail the schematic-parity check. Datasheet fields are empty for passives. |
+| 1 | 🔴 D2 freewheel diode on `VOUT`, so the switch node had no freewheel path | D2 moved to the switch node (U1 OUT / L1) and placed next to L1, anode to the GND pour |
+| 2 | 🔴 Shunts R2 and R3 only connected to the INA226 inputs, so current bypassed them | Both shunts now carry the full current: `PANEL_IN → R2 → PANEL_SENSE → U1` and `VOUT → R3 → LOAD_SENSE → J2`, with Kelvin sense traces to each INA226 |
+| 3 | 🟠 F1 fuse shorted by a wire | Bypass removed: `SOLAR_POS → F1 → FUSE_OUT → D1` |
+| 4 | 🟠 INA226 on a SOIC-10 footprint, a package the part isn't sold in | Changed to the VSSOP-10 land pattern (`MSOP-10_3x3mm_P0.5mm`) |
+| 5 | 🟡 0.1 Ω shunts capped measurement at 0.82 A | Changed to 20 mΩ, giving a ±4.1 A range |
+| 7 | ⚪ Mounting holes showed `REF**` and failed the parity check | Annotated `H1`–`H4` and marked board-only |
+
+Power-path traces touched by the fixes are 1.5 mm wide, matching the board's power net class. The INA226 Vbus pins now measure after the shunt, so they read the voltage the converter and the load actually see.
+
+### Still open
+
+- **J3 header geometry.** J3 is a 2×15 header with 2.54 mm row spacing, which doesn't match an ESP32 DevKit's row spacing. Fixing it depends on which DevKit is used, so it is planned for Rev C.
+- **No on-board 3.3 V supply.** Logic power still comes from the DevKit's USB.
+- **Feedback trace near the switch node.** The FB trace runs parallel to the switch node near U1, as in Rev A. It works, but moving it would reduce noise coupling.
 
 ## Roadmap
 
-- [x] Schematic, with ERC clean except issue 3
+- [x] Schematic, ERC clean
 - [x] Footprints, placement, routing, DRC clean
 - [x] Reproducible fabrication outputs (`scripts/export.sh`)
-- [x] Rev A design review ([findings](#known-issues-rev-a))
-- [ ] Rev B: fix issues 1–6, add an on-board 3.3 V supply so the board runs from the panel alone
+- [x] Rev A design review ([findings](docs/design-notes.md#rev-a-design-review))
+- [x] Rev B: buck diode, shunts, fuse, INA226 footprint, shunt value ([changes](#revision-history))
 - [ ] Order and assemble Rev B
+- [ ] Rev C: DevKit socket spacing, on-board 3.3 V supply so the board runs from the panel alone
 - [ ] Firmware: INA226 and MCP4131 drivers, perturb-and-observe MPPT loop, Wi-Fi/serial telemetry
 - [ ] Bench validation: efficiency vs. load, MPPT tracking under a simulated irradiance sweep
 - [ ] Publish logged test data and plots

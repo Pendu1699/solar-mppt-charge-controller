@@ -7,7 +7,7 @@
 	(title_block
 		(title "Solar MPPT Charge Controller")
 		(date "2026-12-08")
-		(rev "A")
+		(rev "B")
 		(comment 1 "ESP32 + LM2596 buck + MCP4131 digipot + dual INA226")
 		(comment 2 "github.com/Pendu1699/solar-mppt-charge-controller")
 	)
@@ -3286,18 +3286,6 @@
 		)
 	)
 	(junction
-		(at 105.41 99.06)
-		(diameter 0)
-		(color 0 0 0 0)
-		(uuid "205f63ec-d4b1-4946-9645-65c86ed6cc9a")
-	)
-	(junction
-		(at 195.58 104.14)
-		(diameter 0)
-		(color 0 0 0 0)
-		(uuid "2f84771f-66c3-4003-92c6-c20a2b0f570b")
-	)
-	(junction
 		(at 227.33 74.93)
 		(diameter 0)
 		(color 0 0 0 0)
@@ -3322,22 +3310,10 @@
 		(uuid "62cc9e34-412a-4178-81b7-4c44920913e6")
 	)
 	(junction
-		(at 182.88 104.14)
-		(diameter 0)
-		(color 0 0 0 0)
-		(uuid "841413aa-40ee-4be8-8336-e5f8c03f4c8c")
-	)
-	(junction
 		(at 153.67 99.06)
 		(diameter 0)
 		(color 0 0 0 0)
 		(uuid "b2b326a2-8e2c-4c23-a6cb-4fd3f9e14742")
-	)
-	(junction
-		(at 92.71 99.06)
-		(diameter 0)
-		(color 0 0 0 0)
-		(uuid "b8e953b3-2a7b-4e87-923f-b6fea405c78b")
 	)
 	(junction
 		(at 139.7 111.76)
@@ -3356,12 +3332,6 @@
 		(diameter 0)
 		(color 0 0 0 0)
 		(uuid "e0230ce0-90a9-4728-92b8-6799ce751f7d")
-	)
-	(junction
-		(at 85.09 99.06)
-		(diameter 0)
-		(color 0 0 0 0)
-		(uuid "fc1e70b2-5c6b-46fa-8e09-66e24d323d1f")
 	)
 	(no_connect
 		(at 212.09 57.15)
@@ -3501,7 +3471,7 @@
 	)
 	(wire
 		(pts
-			(xy 163.83 104.14) (xy 173.99 104.14)
+			(xy 171.45 104.14) (xy 173.99 104.14)
 		)
 		(stroke
 			(width 0)
@@ -3531,7 +3501,7 @@
 	)
 	(wire
 		(pts
-			(xy 182.88 115.57) (xy 182.88 119.38)
+			(xy 158.75 115.57) (xy 158.75 119.38)
 		)
 		(stroke
 			(width 0)
@@ -3558,16 +3528,6 @@
 			(type default)
 		)
 		(uuid "1f99210c-ca61-431c-9cf9-9d19af5c571e")
-	)
-	(wire
-		(pts
-			(xy 92.71 99.06) (xy 85.09 99.06)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "22ab4c1e-b558-4eea-a7b1-529ab3771f4d")
 	)
 	(wire
 		(pts
@@ -3671,7 +3631,7 @@
 	)
 	(wire
 		(pts
-			(xy 182.88 104.14) (xy 182.88 107.95)
+			(xy 158.75 104.14) (xy 158.75 107.95)
 		)
 		(stroke
 			(width 0)
@@ -3831,23 +3791,13 @@
 	)
 	(wire
 		(pts
-			(xy 152.4 104.14) (xy 156.21 104.14)
+			(xy 152.4 104.14) (xy 163.83 104.14)
 		)
 		(stroke
 			(width 0)
 			(type default)
 		)
 		(uuid "a7b419af-97b1-424b-bece-2a06b5d3e04a")
-	)
-	(wire
-		(pts
-			(xy 195.58 104.14) (xy 210.82 104.14)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "ad1c00fb-3224-47eb-8b45-bcc89c3072ef")
 	)
 	(wire
 		(pts
@@ -3888,16 +3838,6 @@
 			(type default)
 		)
 		(uuid "db81b2c7-6e4f-43cb-a0bc-b5a10ea3c2b4")
-	)
-	(wire
-		(pts
-			(xy 101.6 99.06) (xy 105.41 99.06)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "df960bcb-9550-45b0-983a-03dee586eb60")
 	)
 	(wire
 		(pts
@@ -4019,7 +3959,7 @@
 		)
 		(uuid "417b5d87-71eb-4ca5-bed3-3854835c0ead")
 	)
-	(label "VOUT"
+	(label "LOAD_SENSE"
 		(at 67.31 144.78 180)
 		(effects
 			(font
@@ -4030,12 +3970,12 @@
 		(uuid "4b88a09e-6a18-4121-a2fe-2c0648b68365")
 	)
 	(label "PANEL_IN"
-		(at 101.6 99.06 0)
+		(at 101.6 99.06 270)
 		(effects
 			(font
-				(size 1.27 1.27)
+				(size 0.508 0.508)
 			)
-			(justify left bottom)
+			(justify right bottom)
 		)
 		(uuid "52377b31-7502-47f4-b699-05c176ae85b5")
 	)
@@ -4120,7 +4060,7 @@
 		(uuid "b74f3edb-7b27-4877-86b7-8384af39804b")
 	)
 	(label "FUSE_OUT"
-		(at 95.25 99.06 270)
+		(at 92.71 99.06 270)
 		(effects
 			(font
 				(size 0.508 0.508)
@@ -4129,7 +4069,7 @@
 		)
 		(uuid "be84847e-9035-4843-8afa-b1b72d47a368")
 	)
-	(label "PANEL_IN"
+	(label "PANEL_SENSE"
 		(at 97.79 53.34 180)
 		(effects
 			(font
@@ -4140,7 +4080,7 @@
 		(uuid "c8528d80-8884-4167-bdc6-79f280a0efb6")
 	)
 	(label "VOUT"
-		(at 165.1 104.14 0)
+		(at 176.53 104.14 0)
 		(effects
 			(font
 				(size 1.27 1.27)
@@ -4490,7 +4430,7 @@
 				(justify left)
 			)
 		)
-		(property "Value" "0.1R"
+		(property "Value" "0.02R"
 			(at 80.01 66.0399 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -4709,7 +4649,7 @@
 	)
 	(symbol
 		(lib_id "Device:L")
-		(at 160.02 104.14 270)
+		(at 167.64 104.14 270)
 		(unit 1)
 		(body_style 1)
 		(exclude_from_sim no)
@@ -4719,7 +4659,7 @@
 		(dnp no)
 		(uuid "1d4b3294-3427-4b89-83db-1070e1a5107b")
 		(property "Reference" "L1"
-			(at 160.02 109.22 90)
+			(at 167.64 109.22 90)
 			(show_name no)
 			(do_not_autoplace no)
 			(effects
@@ -4729,7 +4669,7 @@
 			)
 		)
 		(property "Value" "100uH"
-			(at 160.02 106.68 90)
+			(at 167.64 106.68 90)
 			(show_name no)
 			(do_not_autoplace no)
 			(effects
@@ -4739,7 +4679,7 @@
 			)
 		)
 		(property "Footprint" "Inductor_THT:L_Axial_L11.0mm_D4.5mm_P15.24mm_Horizontal_Fastron_MECC"
-			(at 160.02 104.14 0)
+			(at 167.64 104.14 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -4750,7 +4690,7 @@
 			)
 		)
 		(property "Datasheet" ""
-			(at 160.02 104.14 0)
+			(at 167.64 104.14 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -4761,7 +4701,7 @@
 			)
 		)
 		(property "Description" "Inductor"
-			(at 160.02 104.14 0)
+			(at 167.64 104.14 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -5142,7 +5082,7 @@
 				(justify left)
 			)
 		)
-		(property "Footprint" "Package_SO:SOIC-10_3.9x4.9mm_P1mm"
+		(property "Footprint" "Package_SO:MSOP-10_3x3mm_P0.5mm"
 			(at 128.27 72.39 0)
 			(hide yes)
 			(show_name no)
@@ -6727,7 +6667,7 @@
 				(justify left)
 			)
 		)
-		(property "Footprint" "Package_SO:SOIC-10_3.9x4.9mm_P1mm"
+		(property "Footprint" "Package_SO:MSOP-10_3x3mm_P0.5mm"
 			(at 97.79 163.83 0)
 			(hide yes)
 			(show_name no)
@@ -6902,7 +6842,7 @@
 				(justify left)
 			)
 		)
-		(property "Value" "0.1R"
+		(property "Value" "0.02R"
 			(at 50.8 156.2099 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -7593,7 +7533,7 @@
 	)
 	(symbol
 		(lib_id "Device:D")
-		(at 182.88 111.76 270)
+		(at 158.75 111.76 270)
 		(unit 1)
 		(body_style 1)
 		(exclude_from_sim no)
@@ -7603,7 +7543,7 @@
 		(dnp no)
 		(uuid "bf0b4bf9-94ca-4142-a143-67e357014071")
 		(property "Reference" "D2"
-			(at 189.23 111.76 0)
+			(at 165.1 111.76 0)
 			(show_name no)
 			(do_not_autoplace no)
 			(effects
@@ -7613,7 +7553,7 @@
 			)
 		)
 		(property "Value" "1N5822"
-			(at 186.69 111.76 0)
+			(at 162.56 111.76 0)
 			(show_name no)
 			(do_not_autoplace no)
 			(effects
@@ -7623,7 +7563,7 @@
 			)
 		)
 		(property "Footprint" "Diode_THT:D_DO-201AD_P12.70mm_Horizontal"
-			(at 182.88 111.76 0)
+			(at 158.75 111.76 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -7634,7 +7574,7 @@
 			)
 		)
 		(property "Datasheet" ""
-			(at 182.88 111.76 0)
+			(at 158.75 111.76 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -7645,7 +7585,7 @@
 			)
 		)
 		(property "Description" "Diode"
-			(at 182.88 111.76 0)
+			(at 158.75 111.76 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -7656,7 +7596,7 @@
 			)
 		)
 		(property "Sim.Device" "D"
-			(at 182.88 111.76 0)
+			(at 158.75 111.76 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -7667,7 +7607,7 @@
 			)
 		)
 		(property "Sim.Pins" "1=K 2=A"
-			(at 182.88 111.76 0)
+			(at 158.75 111.76 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -7773,7 +7713,7 @@
 	)
 	(symbol
 		(lib_id "power:GND")
-		(at 182.88 119.38 0)
+		(at 158.75 119.38 0)
 		(unit 1)
 		(body_style 1)
 		(exclude_from_sim no)
@@ -7784,7 +7724,7 @@
 		(fields_autoplaced yes)
 		(uuid "d31db879-4b56-47f4-9cef-1c09f3cfcd14")
 		(property "Reference" "#PWR04"
-			(at 182.88 125.73 0)
+			(at 158.75 125.73 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -7795,7 +7735,7 @@
 			)
 		)
 		(property "Value" "GND"
-			(at 182.88 124.46 0)
+			(at 158.75 124.46 0)
 			(show_name no)
 			(do_not_autoplace no)
 			(effects
@@ -7805,7 +7745,7 @@
 			)
 		)
 		(property "Footprint" ""
-			(at 182.88 119.38 0)
+			(at 158.75 119.38 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -7816,7 +7756,7 @@
 			)
 		)
 		(property "Datasheet" ""
-			(at 182.88 119.38 0)
+			(at 158.75 119.38 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -7827,7 +7767,7 @@
 			)
 		)
 		(property "Description" "Power symbol creates a global label with name \"GND\" , ground"
-			(at 182.88 119.38 0)
+			(at 158.75 119.38 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -8485,6 +8425,52 @@
 				)
 			)
 		)
+	)
+	(label "PANEL_SENSE"
+		(at 107.95 99.06 0)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify left bottom)
+		)
+		(uuid "1d216eba-7748-4997-b6e0-7334cc30b239")
+	)
+	(junction
+		(at 158.75 104.14)
+		(diameter 0)
+		(color 0 0 0 0)
+		(uuid "86fd73b5-e990-4e4d-bb60-609054fa9c7d")
+	)
+	(wire
+		(pts
+			(xy 205.74 104.14) (xy 210.82 104.14)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "fef34c32-96d3-4f45-bdb8-acd609cdec0e")
+	)
+	(wire
+		(pts
+			(xy 205.74 99.06) (xy 205.74 104.14)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "3567225c-05be-4799-8407-d73baebf8a51")
+	)
+	(label "LOAD_SENSE"
+		(at 205.74 99.06 90)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify left bottom)
+		)
+		(uuid "58a29565-ffe1-47cd-9a07-9175da3a2a42")
 	)
 	(sheet_instances
 		(path "/"
