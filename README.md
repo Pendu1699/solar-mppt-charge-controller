@@ -76,6 +76,8 @@ The full BOM, with manufacturer part numbers, is in [`hardware/fabrication/bom.c
 
 **Board:** 105.6 × 72.0 mm, 2 layers, 1.6 mm FR-4, 1.5 mm power traces, GND pour, four M3 mounting holes. It passes ERC, DRC (0 violations, 0 unconnected) and the schematic-to-PCB parity check.
 
+**Back of the board:** a 46 mm silkscreen stencil of a Sikh horseman at full gallop, matchlock on his shoulder, traced from a 19th-century Company-school painting. [`hardware/art/make_pcb_art.py`](hardware/art/make_pcb_art.py) makes the stencil, finds the biggest spot on the back where no ink comes within 0.8 mm of a pad or via, mirrors it so it reads correctly from below, and writes it into the board as a group called "Horseman art". Strokes are at least 0.18 mm, above JLCPCB's 0.153 mm silkscreen minimum. Run it again after moving parts, then `scripts/export.sh`.
+
 ### ESP32 DevKit (J3) signal map
 
 J3 takes a **30-pin DOIT ESP32 DevKit V1** (51.5 × 28.3 mm, pin rows 25.4 mm apart), plugged in component side up with its USB port at the board's back edge. Odd J3 pins are the DevKit's left row and even pins its right row, counted from the antenna end, so the signals land on the ESP32's default VSPI and I²C pins:
