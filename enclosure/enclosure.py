@@ -6,6 +6,8 @@ Builds two support-free parts in Blender (1 Blender unit = 1 mm):
           J1/J2 screw terminals, a USB port in line with the plugged-in ESP32
           DevKit, vents above the LM2596, mounting ears
   lid   - screw-down lid with a locating skirt
+  tray  - battery tray that bolts under the base and boxes in a 3S 18650 pack,
+          so the battery is held on all six sides and nothing moves inside
 
 Run headless to (re)generate the STL files:
 
@@ -68,6 +70,16 @@ SKIRT_T, SKIRT_H = 1.6, 4.0
 BOSS_R, BOSS_INSET = 4.5, 4.0   # boss overlaps the walls by 0.5 mm (tangent = non-manifold)
 SCREW_CLEAR_R, CBORE_R, CBORE_D = 1.7, 3.1, 1.8
 
+# Battery tray under the base (set BATTERY_TRAY = False for an external battery)
+BATTERY_TRAY = True
+TRAY_INNER_H = 23.0            # 21 mm pack + 2 mm foam pad; the base floor closes the top
+BAT_POCKET = (80.0, 64.0)      # fits a 3S 18650 pack with BMS, or a 3 x 18650 holder up to 78 x 62 mm
+POCKET_T = 2.0                 # pocket wall
+LEAD_NOTCH = (14.0, 10.0)      # (w, h) gap in the pocket's front wall for the battery lead
+FEED_SLOT = (PCB_OFFSET[0] + J2_X, 6.0, 13.0, 7.5)   # (x, y, w, d) cavity coords: lead up into the base, passes an XT30 plug
+TRAY_CBORE_D = 3.0             # screw head recess under the tray; M3 x 35 from below into the base's corner bosses
+TRAY_PILOT_D = 15.0            # pilot depth up into the base's corner bosses
+
 # Mounting ears
 EAR_LEN, EAR_W, EAR_T, EAR_SLOT_R = 10.0, 24.0, 4.0, 2.25
 
@@ -76,6 +88,7 @@ LABEL_SIZE, LABEL_DEPTH = 6.0, 0.6
 
 OUTER_W, OUTER_D = INNER_W + 2 * WALL, INNER_D + 2 * WALL
 BASE_H = FLOOR + INNER_H
+TRAY_H = FLOOR + TRAY_INNER_H   # the tray sits below z = 0
 # cavity origin in world space: outer box sits on z=0 with its corner at (0,0)
 CX, CY, CZ = WALL, WALL, FLOOR
 
@@ -170,6 +183,17 @@ def boss_xy():
     return [(CX + i, CY + i), (CX + INNER_W - i, CY + i), (CX + i, CY + INNER_D - i), (CX + INNER_W - i, CY + INNER_D - i)]
 
 
+def add_ears(part, z0):
+    """Mounting ears on both short sides, on the bottom face at z0."""
+    for k, side in enumerate((-1, 1)):
+        x = -EAR_LEN if side < 0 else OUTER_W - 2.0
+        ear = prism(f"ear{k}", rrect(EAR_LEN + 2.0, EAR_W, 3.0, x, OUTER_D / 2 - EAR_W / 2), z0, z0 + EAR_T)
+        sx = x + (EAR_LEN / 2 if side < 0 else EAR_LEN / 2 + 2.0)
+        boolean(ear, prism(f"slot{k}", rrect(2 * EAR_SLOT_R, 2 * EAR_SLOT_R + 4, EAR_SLOT_R - 0.01,
+                                              sx - EAR_SLOT_R, OUTER_D / 2 - EAR_SLOT_R - 2), z0 - 1, z0 + EAR_T + 1), "DIFFERENCE")
+        boolean(part, ear, "UNION")
+
+
 def build_base():
     base = prism("base", rrect(OUTER_W, OUTER_D, CORNER_R), 0, BASE_H)
     boolean(base, prism("cavity", rrect(INNER_W, INNER_D, INNER_R, CX, CY), FLOOR, BASE_H + 1), "DIFFERENCE")
@@ -200,14 +224,15 @@ def build_base():
         u = u0 + i * pitch
         boolean(base, wall_cut(f"vent{i}", wall, rrect(w, h, w / 2 - 0.01, u, z0)), "DIFFERENCE")
 
-    # mounting ears on both short sides
-    for k, side in enumerate((-1, 1)):
-        x = -EAR_LEN if side < 0 else OUTER_W - 2.0
-        ear = prism(f"ear{k}", rrect(EAR_LEN + 2.0, EAR_W, 3.0, x, OUTER_D / 2 - EAR_W / 2), 0, EAR_T)
-        sx = x + (EAR_LEN / 2 if side < 0 else EAR_LEN / 2 + 2.0)
-        boolean(ear, prism(f"slot{k}", rrect(2 * EAR_SLOT_R, 2 * EAR_SLOT_R + 4, EAR_SLOT_R - 0.01,
-                                              sx - EAR_SLOT_R, OUTER_D / 2 - EAR_SLOT_R - 2), -1, EAR_T + 1), "DIFFERENCE")
-        boolean(base, ear, "UNION")
+    if BATTERY_TRAY:
+        # lead from the battery tray comes up through the floor next to J2
+        x, y, w, d = FEED_SLOT
+        boolean(base, prism("feed", rrect(w, d, d / 2 - 0.01, CX + x - w / 2, CY + y - d / 2), -1, FLOOR + 1), "DIFFERENCE")
+        # pilots from below into the corner bosses for the tray screws
+        for k, (x, y) in enumerate(boss_xy()):
+            boolean(base, prism(f"traypilot{k}", circle(PILOT_R, x, y, 24), -1, TRAY_PILOT_D), "DIFFERENCE")
+    else:
+        add_ears(base, 0.0)
 
     # debossed label on the right wall
     bpy.ops.object.text_add()
@@ -242,6 +267,32 @@ def build_lid():
     return lid
 
 
+def build_tray():
+    """Open-top tub under the base. The pocket walls run up to the base floor, so the pack is boxed in."""
+    z0 = -TRAY_H
+    tray = prism("tray", rrect(OUTER_W, OUTER_D, CORNER_R), z0, 0)
+    boolean(tray, prism("tcav", rrect(INNER_W, INNER_D, INNER_R, CX, CY), z0 + FLOOR, 1), "DIFFERENCE")
+
+    # battery pocket, centred
+    pw, pd = BAT_POCKET
+    px, py = CX + (INNER_W - pw) / 2, CY + (INNER_D - pd) / 2
+    ring = prism("pocket", rrect(pw + 2 * POCKET_T, pd + 2 * POCKET_T, 2.0, px - POCKET_T, py - POCKET_T), z0 + FLOOR - 0.01, 0)
+    boolean(ring, prism("pocket_in", rrect(pw, pd, 1.0, px, py), z0, 1), "DIFFERENCE")
+    nw, nh = LEAD_NOTCH
+    nx = CX + FEED_SLOT[0]
+    boolean(ring, prism("notch", rrect(nw, 3 * POCKET_T, 0.5, nx - nw / 2, py - 2 * POCKET_T), -nh, 1), "DIFFERENCE")
+    boolean(tray, ring, "UNION")
+
+    # corner columns under the base's bosses, with screw holes from below
+    for k, (x, y) in enumerate(boss_xy()):
+        boolean(tray, prism(f"col{k}", circle(BOSS_R, x, y), z0 + FLOOR - 0.01, 0), "UNION")
+        boolean(tray, prism(f"colh{k}", circle(SCREW_CLEAR_R, x, y, 24), z0 - 1, 1), "DIFFERENCE")
+        boolean(tray, prism(f"colcb{k}", circle(CBORE_R, x, y, 32), z0 - 1, z0 + TRAY_CBORE_D), "DIFFERENCE")
+
+    add_ears(tray, z0)
+    return tray
+
+
 def check(ob):
     bm = bmesh.new()
     bm.from_mesh(ob.data)
@@ -254,7 +305,10 @@ def check(ob):
 
 def build():
     bpy.ops.wm.read_factory_settings(use_empty=True)
-    return build_base(), build_lid()
+    parts = [build_base(), build_lid()]
+    if BATTERY_TRAY:
+        parts.append(build_tray())
+    return parts
 
 
 def export_stl(ob, path, flip=False):
@@ -281,8 +335,9 @@ if __name__ == "__main__":
     here = os.path.dirname(os.path.abspath(__file__))
     out = os.path.join(here, "stl")
     os.makedirs(out, exist_ok=True)
-    base, lid = build()
-    for ob, flip in ((base, False), (lid, True)):
+    parts = build()
+    for ob in parts:
+        flip = ob.name == "lid"
         nonman, vol, dims = check(ob)
         print(f"[enclosure] {ob.name}: {dims} mm, non-manifold edges={nonman}, solid volume={vol / 1000:.1f} cm3")
         export_stl(ob, os.path.join(out, f"enclosure-{ob.name}.stl"), flip)

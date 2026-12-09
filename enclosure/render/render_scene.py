@@ -1,6 +1,7 @@
 """
 Concept render of the finished build: printed enclosure with the v1.2 board
-inside, a 20 W panel, a 12 V battery, and a laptop showing live telemetry.
+inside, a 3S 18650 pack in the battery tray underneath, a 20 W panel, and a
+laptop showing live telemetry.
 
     Blender -b --factory-startup -P enclosure/render/render_scene.py -- \
         --shot hero|exploded [--samples 128] [--res 1920x1080] [--out file.png]
@@ -107,7 +108,7 @@ def look_at(ob, target):
     ob.rotation_euler = d.to_track_quat("-Z", "Y").to_euler()
 
 
-base, lid = E.build()          # resets the file, so build before making materials
+base, lid, tray = E.build()    # resets the file, so build before making materials
 
 # ----------------------------------------------------------------- materials
 M = {
@@ -135,6 +136,7 @@ M = {
 # ----------------------------------------------------------------- scene
 assign(base, M["base"])
 assign(lid, M["lid"])
+assign(tray, M["base"])
 if SHOT == "exploded":
     lid.location.z += 95
     lid.location.y += 70
@@ -192,19 +194,49 @@ def gland(wall, u, z):
 
 
 solar_exit, _ = gland(*E.SOLAR_GLAND)
-load_exit, _ = gland(*E.LOAD_GLAND)
+gland(*E.LOAD_GLAND)   # spare: optional 12 V load lead, or a blanking plug
 o, uu, vv, n = E.wall_frame("back")
 usb_port = Vector(o) + Vector(uu) * E.USB_CUT[1] + Vector((0, 0, E.USB_CUT[2]))
 box("usb_plug", (11, 18, 7), usb_port + Vector((0, 3, 0)), M["usb"], bevel=1.5)
 
 # wires inside from the glands into the J1 / J2 screw terminals
 s_in = Vector(E.wall_frame("left")[0]) + Vector((E.WALL + 6, E.SOLAR_GLAND[1], E.SOLAR_GLAND[2]))
-l_in = Vector(E.wall_frame("front")[0]) + Vector((E.LOAD_GLAND[1], E.WALL + 6, E.LOAD_GLAND[2]))
 for nm, a, b, m in (("solar_in_r", s_in + Vector((0, 1.3, 0)), kicad(101.2, 69.0, 4.5), M["red"]),
                     ("solar_in_b", s_in - Vector((0, 1.3, 0)), kicad(101.2, 74.08, 4.5), M["black"]),
-                    ("load_in_r", l_in - Vector((1.3, 0, 0)), kicad(148.0, 129.0, 4.5), M["red"]),
-                    ("load_in_b", l_in + Vector((1.3, 0, 0)), kicad(153.08, 129.0, 4.5), M["black"])):
+                    ):
     cable(nm, [a, (a + b) / 2 + Vector((0, 0, -1.5)), b], 0.9, m)
+
+# battery lead up through the floor slot into J2
+fx, fy = E.CX + E.FEED_SLOT[0], E.CY + E.FEED_SLOT[1]
+for nm, dx, xk, m in (("bat_in_r", -1.3, 148.0, M["red"]), ("bat_in_b", 1.3, 153.08, M["black"])):
+    a = Vector((fx + dx, fy, E.FLOOR - 1.0))
+    b = kicad(xk, 129.0, 4.5)
+    cable(nm, [a, a + Vector((0, 0, 4)), Vector((b.x, fy + 2, E.FLOOR + 6)), b], 0.9, m)
+
+# everything so far sits on top of the battery tray: lift it so the tray stands on the desk
+TH = E.TRAY_H
+for ob in list(scene.objects):
+    if ob.parent is None:
+        ob.location.z += TH
+solar_exit.z += TH
+usb_port.z += TH
+
+# 3S 18650 pack (blue shrink wrap, BMS end toward the lead notch) in the tray pocket
+pack = bpy.data.objects.new("Pack", None)
+scene.collection.objects.link(pack)
+PCX, PCY = E.CX + E.INNER_W / 2, E.CY + E.INNER_D / 2
+pz = -E.TRAY_H + E.FLOOR + 10.0
+pk = [box("pack", (72, 57, 19.5), (PCX, PCY, pz), mat("Shrink", srgb("#2a62b8"), 0.3, **{"Coat Weight": 0.4}), bevel=4),
+      box("pack_label", (40, 30, 0.4), (PCX - 6, PCY + 4, pz + 9.8), mat("Pack label", srgb("#eef1f5"), 0.5))]
+lead0 = Vector((fx, E.CY + (E.INNER_D - E.BAT_POCKET[1]) / 2 + 3, pz + 6))
+for nm, dx, m in (("pack_r", -1.2, M["red"]), ("pack_b", 1.2, M["black"])):
+    pk.append(cable(nm, [lead0 + Vector((dx, 0, 0)), lead0 + Vector((dx, -8, 2)), Vector((fx + dx, fy - 1, -6))], 0.9, m))
+pk.append(box("xt30", (10.2, 5.2, 9), (fx, fy - 1, -2.5), mat("XT30", srgb("#e7c21a"), 0.45), bevel=0.6))
+for p in pk:
+    p.parent = pack
+pack.parent = tray
+if SHOT == "exploded":
+    tray.location = (-150, -40, TH)   # tray (with the pack) beside the box, lid behind it
 
 # --- desk
 desk = box("desk", (2600, 1600, 30), (200, 150, -15))
@@ -263,28 +295,6 @@ cyl("mc4_a", 4.2, 26, mc4 + Vector((5, 0, 0)), M["black"], (0, math.radians(90),
 cyl("mc4_b", 4.2, 26, mc4 + Vector((30, 0, 0)), M["black"], (0, math.radians(90), 0))
 cable("pv_to_box", [mc4 + Vector((44, 0, 0)), mc4 + Vector((80, -10, 0)), Vector((-90, 110, 5)), Vector((-55, solar_exit.y, 5)), solar_exit + Vector((-14, 0, -10)), solar_exit],
       2.6, M["black"])
-
-# --- 12 V 7.2 Ah SLA battery, front-left
-BX, BY = -215.0, -40.0
-bat = box("battery", (151, 65, 94), (BX, BY, 47), M["batt"], bevel=2.5)
-box("bat_lid", (151, 65, 6), (BX, BY, 97), M["black"], bevel=1.5)
-box("bat_label", (120, 0.6, 55), (BX, BY - 32.8, 48), M["label"])
-for sx, mm in ((-60, M["red"]), (60, M["black"])):
-    box("terminal", (6.4, 1, 8), (BX + sx, BY, 104), M["copper"])
-    box("boot", (14, 12, 9), (BX + sx, BY, 104), mm, bevel=2)
-bpy.ops.object.text_add(location=(BX, BY - 33.2, 52), rotation=(math.radians(90), 0, 0))
-t = bpy.context.object
-t.data.body = "12V  7.2Ah"
-t.data.size = 16
-t.data.align_x = t.data.align_y = "CENTER"
-t.data.extrude = 0.2
-t.data.materials.append(mat("white", (0.9, 0.9, 0.9), 0.4))
-r_term = Vector((BX - 60, BY, 110))
-b_term = Vector((BX + 60, BY, 110))
-cable("bat_red", [r_term, r_term + Vector((-4, -20, 30)), Vector((BX - 60, BY - 70, 5)), Vector((BX, BY - 95, 5)), Vector((-40, -80, 5)),
-                   Vector((load_exit.x - 25, load_exit.y - 55, 5)), Vector((load_exit.x - 2, load_exit.y - 20, 12)), load_exit + Vector((-1.5, 0, 0))], 1.8, M["red"])
-cable("bat_blk", [b_term, b_term + Vector((6, -22, 26)), Vector((BX + 75, BY - 60, 5)), Vector((-60, -88, 5)),
-                   Vector((load_exit.x - 20, load_exit.y - 60, 5)), Vector((load_exit.x + 2, load_exit.y - 22, 12)), load_exit + Vector((1.5, 0, 0))], 1.8, M["black"])
 
 # --- laptop, right, angled toward the camera
 lap = bpy.data.objects.new("Laptop", None)
@@ -362,13 +372,13 @@ cam.data.clip_end = 20000
 cam.data.dof.use_dof = True
 if SHOT == "hero":
     cam.data.lens = 31
-    cam.location = (360, -780, 400)
-    target = (95, 110, 85)
+    cam.location = (330, -660, 360)
+    target = (90, 120, 80)
     cam.data.dof.aperture_fstop = 11
 else:
     cam.data.lens = 50
-    cam.location = (250, -250, 420)
-    target = (66, 50, 18)
+    cam.location = (180, -300, 470)
+    target = (0, 45, 18)
     cam.data.dof.aperture_fstop = 8
 look_at(cam, target)
 cam.data.dof.focus_distance = (Vector(target) - cam.location).length
