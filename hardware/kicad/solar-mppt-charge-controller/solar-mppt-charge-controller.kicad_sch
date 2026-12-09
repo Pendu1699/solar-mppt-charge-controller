@@ -7,7 +7,7 @@
 	(title_block
 		(title "Solar MPPT Charge Controller")
 		(date "2026-12-08")
-		(rev "B")
+		(rev "1.2")
 		(comment 1 "ESP32 + LM2596 buck + MCP4131 digipot + dual INA226")
 		(comment 2 "github.com/Pendu1699/solar-mppt-charge-controller")
 	)
@@ -3334,6 +3334,10 @@
 		(uuid "e0230ce0-90a9-4728-92b8-6799ce751f7d")
 	)
 	(no_connect
+		(at 212.09 41.91)
+		(uuid "651d7108-f6da-43f8-a7af-f02ae29cb62c")
+	)
+	(no_connect
 		(at 212.09 57.15)
 		(uuid "0df626b7-1a3c-4e07-8089-02aff0a6a13a")
 	)
@@ -3410,7 +3414,7 @@
 		(uuid "bdcf0fa2-166c-498c-9b01-6dee1435e9b0")
 	)
 	(no_connect
-		(at 212.09 72.39)
+		(at 212.09 74.93)
 		(uuid "c137c9be-4878-4587-9839-2a8e5af68c16")
 	)
 	(no_connect
@@ -4192,7 +4196,7 @@
 				(justify right)
 			)
 		)
-		(property "Value" "100uF"
+		(property "Value" "100uF 50V"
 			(at 109.22 106.6799 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -4203,7 +4207,7 @@
 				(justify right)
 			)
 		)
-		(property "Footprint" "Capacitor_THT:C_Radial_D8.0mm_H7.0mm_P3.50mm"
+		(property "Footprint" "Capacitor_THT:C_Radial_D8.0mm_H11.5mm_P3.50mm"
 			(at 104.4448 101.6 0)
 			(hide yes)
 			(show_name no)
@@ -4226,6 +4230,17 @@
 			)
 		)
 		(property "Description" "Unpolarized capacitor"
+			(at 105.41 105.41 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "MPN" "100uF 50V low-ESR electrolytic, 8x11.5mm, 3.5mm pitch"
 			(at 105.41 105.41 0)
 			(hide yes)
 			(show_name no)
@@ -4474,6 +4489,17 @@
 				)
 			)
 		)
+		(property "MPN" "20mOhm 1% 1W 2512 current-sense resistor"
+			(at 82.55 64.77 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
 		(pin "1"
 			(uuid "8cf66189-db84-4828-b64a-1e3d04b04ef7")
 		)
@@ -4544,6 +4570,28 @@
 			)
 		)
 		(property "Description" "Resistor"
+			(at 167.64 99.06 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "MPN" "100k 1% 0805"
+			(at 167.64 99.06 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "LCSC" "C149504"
 			(at 167.64 99.06 0)
 			(hide yes)
 			(show_name no)
@@ -4678,7 +4726,7 @@
 				)
 			)
 		)
-		(property "Footprint" "Inductor_THT:L_Axial_L11.0mm_D4.5mm_P15.24mm_Horizontal_Fastron_MECC"
+		(property "Footprint" "mppt:L_TaiTech_TMPA1265_13.5x12.5mm"
 			(at 167.64 104.14 0)
 			(hide yes)
 			(show_name no)
@@ -4701,6 +4749,28 @@
 			)
 		)
 		(property "Description" "Inductor"
+			(at 167.64 104.14 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "MPN" "TAI-TECH TMPA1265SP-101MN-D (100uH, Isat 4A)"
+			(at 167.64 104.14 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "LCSC" "C357118"
 			(at 167.64 104.14 0)
 			(hide yes)
 			(show_name no)
@@ -4748,7 +4818,7 @@
 				)
 			)
 		)
-		(property "Value" "Fuse"
+		(property "Value" "PTC 2A 33V"
 			(at 88.9 95.25 90)
 			(show_name no)
 			(do_not_autoplace no)
@@ -4781,6 +4851,28 @@
 			)
 		)
 		(property "Description" "Fuse"
+			(at 88.9 99.06 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "MPN" "LUTE 1812L200/33GR (hold 2A, trip 4A, 33V)"
+			(at 88.9 99.06 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "LCSC" "C18198343"
 			(at 88.9 99.06 0)
 			(hide yes)
 			(show_name no)
@@ -4916,7 +5008,7 @@
 				)
 			)
 		)
-		(property "Footprint" "Connector_PinHeader_2.54mm:PinHeader_2x15_P2.54mm_Vertical"
+		(property "Footprint" "mppt:ESP32_DevKit_V1_30pin_Socket"
 			(at 217.17 57.15 0)
 			(hide yes)
 			(show_name no)
@@ -4939,6 +5031,17 @@
 			)
 		)
 		(property "Description" "Generic connector, double row, 02x15, odd/even pin numbering scheme (row 1 odd numbers, row 2 even numbers), script generated (kicad-library-utils/schlib/autogen/connector/)"
+			(at 217.17 57.15 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "MPN" "2x 1x15 female header, 2.54mm pitch, 8.5mm tall"
 			(at 217.17 57.15 0)
 			(hide yes)
 			(show_name no)
@@ -5105,6 +5208,28 @@
 			)
 		)
 		(property "Description" "High-Side or Low-Side Measurement, Bi-Directional Current and Power Monitor (0-36V) with I2C Compatible Interface, TSSOP-10 (Texas DGS0010A / VSSOP)"
+			(at 107.95 60.96 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "MPN" "TI INA226AIDGSR"
+			(at 107.95 60.96 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "LCSC" "C49851"
 			(at 107.95 60.96 0)
 			(hide yes)
 			(show_name no)
@@ -5535,6 +5660,28 @@
 				)
 			)
 		)
+		(property "MPN" "TI LM2596SX-ADJ/NOPB (reel of LM2596S-ADJ/NOPB)"
+			(at 139.7 101.6 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "LCSC" "C29781"
+			(at 139.7 101.6 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
 		(pin "5"
 			(uuid "5765f13f-2d56-42ab-9362-167a37e889cd")
 		)
@@ -5725,6 +5872,17 @@
 				)
 			)
 		)
+		(property "MPN" "1N5822 (3A 40V Schottky)"
+			(at 97.79 99.06 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
 		(pin "1"
 			(uuid "1768dcd2-d5ec-48bf-af4d-ba8ec76bfac2")
 		)
@@ -5842,7 +6000,7 @@
 				(justify left)
 			)
 		)
-		(property "Value" "220uF"
+		(property "Value" "220uF 35V"
 			(at 199.39 113.0299 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -5876,6 +6034,17 @@
 			)
 		)
 		(property "Description" "Unpolarized capacitor"
+			(at 195.58 111.76 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "MPN" "220uF 35V low-ESR electrolytic, 10x12.5mm, 5mm pitch"
 			(at 195.58 111.76 0)
 			(hide yes)
 			(show_name no)
@@ -6092,7 +6261,7 @@
 				(justify left)
 			)
 		)
-		(property "Footprint" "Connector_PinHeader_2.54mm:PinHeader_1x02_P2.54mm_Vertical"
+		(property "Footprint" "TerminalBlock_Phoenix:TerminalBlock_Phoenix_MKDS-1,5-2-5.08_1x02_P5.08mm_Horizontal"
 			(at 215.9 104.14 0)
 			(hide yes)
 			(show_name no)
@@ -6115,6 +6284,17 @@
 			)
 		)
 		(property "Description" "Generic connector, single row, 01x02, script generated (kicad-library-utils/schlib/autogen/connector/)"
+			(at 215.9 104.14 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "MPN" "2-pin screw terminal, 5.08mm pitch (Phoenix MKDS 1,5/2-5,08 or KF128-2P)"
 			(at 215.9 104.14 0)
 			(hide yes)
 			(show_name no)
@@ -6282,6 +6462,28 @@
 				)
 			)
 		)
+		(property "MPN" "100nF 50V X7R 0805"
+			(at 227.33 81.28 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "LCSC" "C49678"
+			(at 227.33 81.28 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
 		(pin "1"
 			(uuid "28c9e15e-746d-46dc-99c0-accecff25a34")
 		)
@@ -6351,6 +6553,28 @@
 			)
 		)
 		(property "Description" "Unpolarized capacitor"
+			(at 101.6 45.72 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "MPN" "100nF 50V X7R 0805"
+			(at 101.6 45.72 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "LCSC" "C49678"
 			(at 101.6 45.72 0)
 			(hide yes)
 			(show_name no)
@@ -6600,6 +6824,17 @@
 				)
 			)
 		)
+		(property "MPN" "Microchip MCP4131-103E/P"
+			(at 168.91 71.12 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
 		(pin "3"
 			(uuid "d37923c5-c4ba-4fbc-a978-eac05e448842")
 		)
@@ -6700,6 +6935,28 @@
 				)
 			)
 		)
+		(property "MPN" "TI INA226AIDGSR"
+			(at 77.47 152.4 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "LCSC" "C49851"
+			(at 77.47 152.4 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
 		(pin "3"
 			(uuid "78a5d108-ad36-4801-a843-855a4a637b23")
 		)
@@ -6771,7 +7028,7 @@
 				)
 			)
 		)
-		(property "Footprint" "Connector_PinHeader_2.54mm:PinHeader_1x02_P2.54mm_Vertical"
+		(property "Footprint" "TerminalBlock_Phoenix:TerminalBlock_Phoenix_MKDS-1,5-2-5.08_1x02_P5.08mm_Horizontal"
 			(at 74.93 99.06 0)
 			(hide yes)
 			(show_name no)
@@ -6794,6 +7051,17 @@
 			)
 		)
 		(property "Description" "Generic connector, single row, 01x02, script generated (kicad-library-utils/schlib/autogen/connector/)"
+			(at 74.93 99.06 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "MPN" "2-pin screw terminal, 5.08mm pitch (Phoenix MKDS 1,5/2-5,08 or KF128-2P)"
 			(at 74.93 99.06 0)
 			(hide yes)
 			(show_name no)
@@ -6886,6 +7154,17 @@
 				)
 			)
 		)
+		(property "MPN" "20mOhm 1% 1W 2512 current-sense resistor"
+			(at 53.34 154.94 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
 		(pin "1"
 			(uuid "57c22b9b-66ac-47ea-8f0b-e7f387119abb")
 		)
@@ -6955,6 +7234,28 @@
 			)
 		)
 		(property "Description" "Unpolarized capacitor"
+			(at 177.8 82.55 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "MPN" "100nF 50V X7R 0805"
+			(at 177.8 82.55 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "LCSC" "C49678"
 			(at 177.8 82.55 0)
 			(hide yes)
 			(show_name no)
@@ -7617,6 +7918,17 @@
 				)
 			)
 		)
+		(property "MPN" "1N5822 (3A 40V Schottky)"
+			(at 158.75 111.76 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
 		(pin "1"
 			(uuid "b3f2fa64-7748-4faf-8789-9ce88eb947cf")
 		)
@@ -7634,7 +7946,7 @@
 	)
 	(symbol
 		(lib_id "power:GND")
-		(at 212.09 74.93 270)
+		(at 212.09 72.39 270)
 		(unit 1)
 		(body_style 1)
 		(exclude_from_sim no)
@@ -7645,7 +7957,7 @@
 		(fields_autoplaced yes)
 		(uuid "c72777a7-a4d6-4f11-a127-748704803b5c")
 		(property "Reference" "#PWR012"
-			(at 205.74 74.93 0)
+			(at 205.74 72.39 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -7667,7 +7979,7 @@
 			)
 		)
 		(property "Footprint" ""
-			(at 212.09 74.93 0)
+			(at 212.09 72.39 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -7678,7 +7990,7 @@
 			)
 		)
 		(property "Datasheet" ""
-			(at 212.09 74.93 0)
+			(at 212.09 72.39 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -7689,7 +8001,7 @@
 			)
 		)
 		(property "Description" "Power symbol creates a global label with name \"GND\" , ground"
-			(at 212.09 74.93 0)
+			(at 212.09 72.39 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -7853,6 +8165,28 @@
 				)
 			)
 		)
+		(property "MPN" "100nF 50V X7R 0805"
+			(at 71.12 137.16 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "LCSC" "C49678"
+			(at 71.12 137.16 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
 		(pin "1"
 			(uuid "83c36a26-a3ac-453f-b5fb-4ac769b4f953")
 		)
@@ -7925,6 +8259,17 @@
 			)
 		)
 		(property "Description" "Generic connector, single row, 01x03, script generated (kicad-library-utils/schlib/autogen/connector/)"
+			(at 254 54.61 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "MPN" "1x3 male header, 2.54mm"
 			(at 254 54.61 0)
 			(hide yes)
 			(show_name no)
@@ -8027,85 +8372,6 @@
 			(project "solar-mppt-charge-controller"
 				(path "/7c0b124e-1177-46fd-af84-e8447ea4b12e"
 					(reference "#PWR08")
-					(unit 1)
-				)
-			)
-		)
-	)
-	(symbol
-		(lib_id "power:GND")
-		(at 212.09 41.91 270)
-		(unit 1)
-		(body_style 1)
-		(exclude_from_sim no)
-		(in_bom yes)
-		(on_board yes)
-		(in_pos_files yes)
-		(dnp no)
-		(fields_autoplaced yes)
-		(uuid "e6353442-032f-4faa-a254-29997bf2bc24")
-		(property "Reference" "#PWR013"
-			(at 205.74 41.91 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Value" "GND"
-			(at 208.28 41.9099 90)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify right)
-			)
-		)
-		(property "Footprint" ""
-			(at 212.09 41.91 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Datasheet" ""
-			(at 212.09 41.91 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Description" "Power symbol creates a global label with name \"GND\" , ground"
-			(at 212.09 41.91 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(pin "1"
-			(uuid "9e1fff9c-2702-42a0-87b5-0a19793e8a13")
-		)
-		(instances
-			(project "solar-mppt-charge-controller"
-				(path "/7c0b124e-1177-46fd-af84-e8447ea4b12e"
-					(reference "#PWR013")
 					(unit 1)
 				)
 			)
