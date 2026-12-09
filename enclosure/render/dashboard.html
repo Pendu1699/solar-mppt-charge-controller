@@ -31,9 +31,9 @@
 <div class="tiles">
   <div class="tile"><div class="lbl">Panel</div><div class="val">17.2<small>V</small></div><div class="meta">1.04 A · INA226 0x40</div></div>
   <div class="tile"><div class="lbl">Panel power</div><div class="val" style="color:#f2a33a">17.9<small>W</small></div><div class="meta">MPP tracked · 98.9 %</div></div>
-  <div class="tile"><div class="lbl">Battery</div><div class="val">13.4<small>V</small></div><div class="meta">1.16 A charging · 0x41</div></div>
+  <div class="tile"><div class="lbl">Battery</div><div class="val">12.1<small>V</small></div><div class="meta">1.29 A charging · 3S · 0x41</div></div>
   <div class="tile"><div class="lbl">Efficiency</div><div class="val" style="color:#3fb950">86.9<small>%</small></div><div class="meta">P<sub>out</sub> 15.5 W</div></div>
-  <div class="tile"><div class="lbl">MPPT</div><div class="val" style="font-size:30px;padding-top:6px">P&amp;O <small>n = 118</small></div><div class="meta">step ±1 · 250 ms loop</div></div>
+  <div class="tile"><div class="lbl">MPPT</div><div class="val" style="font-size:30px;padding-top:6px">P&amp;O <small>n = 101</small></div><div class="meta">step ±1 · 250 ms loop</div></div>
 </div>
 
 <div class="grid">
@@ -88,7 +88,7 @@ el(pv, 'text', { x: px(mpp[0]) - 12, y: py(mpp[0] * mpp[1]) + 4, fill: '#e6edf3'
 
 // table
 const rows = document.getElementById('rows');
-const data = [['14:32:08', 17.2, 1.042, 13.4, 1.160, 118], ['14:32:07', 17.3, 1.036, 13.4, 1.155, 117], ['14:32:06', 17.1, 1.047, 13.4, 1.158, 118], ['14:32:05', 17.2, 1.041, 13.4, 1.159, 119], ['14:32:04', 17.3, 1.035, 13.4, 1.154, 118]];
+const data = [['14:32:08', 17.2, 1.042, 12.1, 1.285, 101], ['14:32:07', 17.3, 1.036, 12.1, 1.279, 100], ['14:32:06', 17.1, 1.047, 12.1, 1.282, 101], ['14:32:05', 17.2, 1.041, 12.1, 1.283, 102], ['14:32:04', 17.3, 1.035, 12.1, 1.278, 101]];
 data.forEach(([t, v, i, vb, ib, n], k) => { const p = v * i, po = vb * ib;
   rows.insertAdjacentHTML('beforeend', `<tr><td>${t}</td><td>${v.toFixed(2)} V</td><td>${i.toFixed(3)} A</td><td>${p.toFixed(2)} W</td><td>${vb.toFixed(2)} V</td><td>${ib.toFixed(3)} A</td><td>${(100 * po / p).toFixed(1)} %</td><td>${n}</td><td class="${k ? 'ok' : 'warm'}">${k ? 'tracking' : 'perturb +1'}</td></tr>`); });
 </script></body></html>
