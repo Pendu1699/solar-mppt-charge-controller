@@ -5,14 +5,14 @@ An ESP32-controlled solar charge controller on a custom two-layer PCB. An LM2596
 ![KiCad 10](https://img.shields.io/badge/KiCad-10.0-314cb0?logo=kicad&logoColor=white)
 ![Layers](https://img.shields.io/badge/PCB-2%20layer%20%C2%B7%20106%20%C3%97%2072%20mm-2e7d32)
 ![DRC](https://img.shields.io/badge/DRC-0%20violations-2e7d32)
-![Status](https://img.shields.io/badge/status-v1.2%20%C2%B7%20unbuilt-yellow)
+![Status](https://img.shields.io/badge/status-v1.3%20%C2%B7%20unbuilt-yellow)
 ![License](https://img.shields.io/badge/license-MIT-blue)
 
 <p align="center">
-  <img src="images/pcb-3d-angle.png" width="720" alt="3D render of the v1.2 board">
+  <img src="images/pcb-3d-angle.png" width="720" alt="3D render of the v1.3 board">
 </p>
 
-> **v1.2** is the version to order. v1.1 fixed the circuit errors found in the v1.0 design review (the buck freewheel diode, both current shunts, the input fuse and the INA226 footprint), and v1.2 makes the board ready to build: a 4 A power inductor, screw terminals, an ESP32 DevKit that plugs straight into sockets on the board, rated parts throughout, and JLCPCB assembly files. It passes ERC, DRC and the schematic-to-PCB parity check with zero issues, but it has not been built or bench-tested yet. See the [revision history](#revision-history).
+> **v1.3** is the version to order. v1.1 fixed the circuit errors found in the v1.0 design review (the buck freewheel diode, both current shunts, the input fuse and the INA226 footprint). v1.2 made the board ready to build: a 4 A power inductor, screw terminals, an ESP32 DevKit that plugs straight into sockets on the board, rated parts throughout, and JLCPCB assembly files. v1.3 makes it safe to leave running: an on-board 5 V supply powers the DevKit from the battery, so no laptop is needed, and the output setpoint now fails *low* if the digipot is unpowered or not yet set. It passes ERC, DRC and the schematic-to-PCB parity check with zero issues, but it has not been built or bench-tested yet. See the [revision history](#revision-history).
 
 ---
 
@@ -42,12 +42,15 @@ flowchart LR
     MCU <-- "I²C" --> S1
     MCU <-- "I²C" --> S2
     MCU -- "UART TX" --> DBG["Debug header J4"]
+    OUT -. "battery side" .-> PSU["LMR50410<br/>5 V buck"]
+    PSU -- "VIN" --> MCU
 ```
 
 1. **Power stage.** An LM2596S-ADJ (3 A, 150 kHz) steps the panel voltage down to the battery or load voltage.
-2. **Control.** The LM2596 regulates `FB` to 1.23 V. The bottom leg of its feedback divider is an MCP4131 digital potentiometer wired as a rheostat, so the ESP32 can move the converter's setpoint over SPI in 129 steps.
+2. **Control.** The LM2596 regulates `FB` to 1.23 V. The bottom leg of its feedback divider is a fixed 9.1 kΩ resistor in series with an MCP4131 digital potentiometer wired as a rheostat, so the ESP32 can move the setpoint over SPI in 129 steps, between about 7.6 V and a hard ceiling of about 14.6 V. Turning the pot up only ever *lowers* the output, so a pot that is unpowered, mid-scale at power-up, or misbehaving can't push the battery above the ceiling.
 3. **Sensing.** Two INA226 monitors on a shared I²C bus report bus voltage, shunt current and power on the panel side (`0x40`) and on the output side (`0x41`).
-4. **MPPT.** Firmware runs a perturb-and-observe loop: step the digipot, read panel power, keep stepping in the same direction if power rose, reverse if it fell. Output-side readings give live conversion efficiency, η = P<sub>out</sub> / P<sub>in</sub>.
+4. **Power.** An LMR50410 buck (U5) makes 5 V from the battery side and feeds the DevKit's VIN pin, so the ESP32 and both sensors run from the battery without a laptop.
+5. **MPPT.** Firmware runs a perturb-and-observe loop: step the digipot, read panel power, keep stepping in the same direction if power rose, reverse if it fell. Output-side readings give live conversion efficiency, η = P<sub>out</sub> / P<sub>in</sub>.
 
 ## Hardware
 
@@ -56,6 +59,8 @@ flowchart LR
 | U1 | LM2596S-ADJ (TO-263-5) | 3 A buck regulator |
 | U2 | MCP4131-103 (DIP-8) | 10 kΩ, 7-bit SPI digipot in the feedback divider |
 | U3, U4 | INA226 (VSSOP-10) | Panel-side and output-side V/I/P monitors |
+| U5 | LMR50410XDBVR (SOT-23-6) + L2 15 µH | 5 V, 1 A logic supply from the battery side, feeds DevKit VIN |
+| R6 | 9.1 kΩ 0805 | Fixed part of the feedback divider's bottom leg, sets the 14.6 V ceiling |
 | L1 | 100 µH, 13.5 × 12.6 mm molded (TAI-TECH TMPA1265SP-101MN-D) | Buck inductor, I<sub>sat</sub> 4 A |
 | D1 | 1N5822 | Reverse-polarity protection |
 | D2 | 1N5822 | Buck freewheel diode |
@@ -82,10 +87,11 @@ J3 takes a **30-pin DOIT ESP32 DevKit V1** (51.5 × 28.3 mm, pin rows 25.4 mm ap
 | 4 | D22 | 22 | `I2C_SCL` | U3, U4 SCL |
 | 10 | D21 | 21 | `I2C_SDA` | U3, U4 SDA |
 | 6 | TX0 | 1 | `UART_TX` | J4 pin 1 (mirrors the USB serial console) |
-| 30 | 3V3 | – | `+3.3V` | Logic supply, from the DevKit's regulator |
+| 29 | VIN | – | `+5V` | Powers the DevKit from U5 (on-board 5 V buck) |
+| 30 | 3V3 | – | `+3.3V` | Logic supply for U2–U4, from the DevKit's regulator |
 | 27, 28 | GND | – | `GND` | Ground |
 
-The other pins, including VIN (J3 pin 29), are left unconnected. Clone DevKits are not all identical, so before ordering, check with a ruler that your DevKit's two pin rows are 25.4 mm (1.0 in) apart and that its pinout matches the table.
+The other pins are left unconnected. Clone DevKits are not all identical, so before ordering, check with a ruler that your DevKit's two pin rows are 25.4 mm (1.0 in) apart and that its pinout matches the table.
 
 <details>
 <summary><b>More renders</b></summary>
@@ -146,7 +152,7 @@ The board is set up for JLCPCB's PCB assembly service. `./scripts/export.sh` wri
 | `hardware/fabrication/jlcpcb-bom.csv` | Bill of materials |
 | `hardware/fabrication/jlcpcb-cpl.csv` | Pick-and-place (CPL) |
 
-- **LCSC part numbers** are filled in for the SMD parts that need precise placement: both INA226s, the LM2596, the inductor, the PTC fuse, and the 0805 resistor and capacitors. For the other rows, use JLCPCB's part search to match the value and footprint, using the MPN column in `bom.csv` as a guide.
+- **LCSC part numbers** are filled in for the SMD parts that need precise placement: both INA226s, the LM2596, the LMR50410, both inductors, the PTC fuse, and the 0805/1206 resistors and capacitors. For the other rows, use JLCPCB's part search to match the value and footprint, using the MPN column in `bom.csv` as a guide.
 - **Through-hole parts** are D1, D2, C1, C2, U2, J1–J4 and the DevKit sockets. Either add JLCPCB's through-hole assembly, or solder them yourself. They're all large and easy to hand-solder.
 - **Check the rotation preview.** JLCPCB's rotation conventions differ from KiCad's for some packages. Make sure every part on their placement preview lines up with its pads (pin 1 of U3 and U4, and the U1 tab, especially) before you confirm the order.
 
@@ -154,7 +160,14 @@ The board is set up for JLCPCB's PCB assembly service. `./scripts/export.sh` wri
 
 Versions are numbered *major.minor*. A minor bump is a revised board that keeps the same circuit idea. v1.0 and v1.1 were first called Rev A and Rev B, and older commits still use those names.
 
-### v1.2 (current): ready to order
+### v1.3 (current): runs without a laptop, fails safe
+
+| Change | Why |
+|---|---|
+| R6 9.1 kΩ added in series with the digipot in the feedback divider | The output ceiling is now set by R1 and R6 alone (about 14.6 V). The pot can only lower the setpoint: about 9.9 V at its power-up mid-scale, about 7.6 V if it reads open. In v1.2 the power-up setpoint was about 25 V |
+| U5 LMR50410 5 V buck (with L2, C7–C9, R4, R5) from `VOUT` to J3 pin 29 (VIN) | The ESP32, digipot and sensors run from the battery, so the board works with no laptop plugged in |
+
+### v1.2: ready to order
 
 | Change | Why |
 |---|---|
@@ -187,7 +200,8 @@ First complete design: schematic, footprints, placement and routing, ERC and DRC
 
 ### Still open
 
-- **No on-board 3.3 V supply.** Logic power still comes from the DevKit's USB.
+- **USB and battery at the same time.** With a battery connected, U5 feeds the DevKit's VIN. Most DevKits have a diode between USB 5 V and VIN, so plugging in a laptop as well is fine, but check yours before doing it (see [design notes](docs/design-notes.md#10-on-board-5-v-supply)).
+- **Night-time drain.** The ESP32 draws tens of mA from the battery around the clock. Firmware should deep-sleep when the panel is dark.
 - **Feedback trace near the switch node.** The FB trace runs parallel to the switch node near U1, as in v1.0. It works, but moving it would reduce noise coupling.
 
 ## Roadmap
@@ -199,8 +213,8 @@ First complete design: schematic, footprints, placement and routing, ERC and DRC
 - [x] v1.1: buck diode, shunts, fuse, INA226 footprint, shunt value ([changes](#revision-history))
 - [x] 3D-printable enclosure ([enclosure/](enclosure/README.md))
 - [x] v1.2: ready to order (power inductor, DevKit sockets, screw terminals, rated parts, JLCPCB files)
-- [ ] Order and assemble v1.2, print and test-fit the enclosure
-- [ ] v1.3: on-board 3.3 V supply so the board runs from the panel alone
+- [x] v1.3: on-board 5 V supply, fail-safe setpoint
+- [ ] Order and assemble v1.3, print and test-fit the enclosure
 - [ ] Firmware: INA226 and MCP4131 drivers, perturb-and-observe MPPT loop, Wi-Fi/serial telemetry
 - [ ] Bench validation: efficiency vs. load, MPPT tracking under a simulated irradiance sweep
 - [ ] Publish logged test data and plots
