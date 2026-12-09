@@ -53,12 +53,31 @@ run pcb export drill --format excellon --excellon-separate-th \
 
 step "Bill of materials + pick-and-place"
 run sch export bom \
-  --fields 'Reference,Value,Footprint,${QUANTITY},Datasheet' \
-  --labels 'Reference,Value,Footprint,Qty,Datasheet' \
-  --group-by 'Value,Footprint' --exclude-dnp \
+  --fields 'Reference,Value,Footprint,${QUANTITY},MPN,LCSC,Datasheet' \
+  --labels 'Reference,Value,Footprint,Qty,MPN,LCSC,Datasheet' \
+  --group-by 'Value,Footprint,MPN' --exclude-dnp \
   -o "$FAB/bom.csv" "$SCH"
 run pcb export pos --format csv --units mm --side both --exclude-dnp \
   -o "$FAB/positions.csv" "$PCB"
+
+step "JLCPCB assembly BOM + CPL"
+run sch export bom \
+  --fields 'Value,Reference,Footprint,LCSC' \
+  --labels 'Comment,Designator,Footprint,LCSC Part #' \
+  --group-by 'Value,Footprint,LCSC' --exclude-dnp \
+  -o "$FAB/jlcpcb-bom.csv" "$SCH"
+python3 - "$FAB/positions.csv" "$FAB/jlcpcb-cpl.csv" <<'PY'
+import csv, sys
+src, dst = sys.argv[1], sys.argv[2]
+with open(src) as f, open(dst, "w", newline="") as g:
+    w = csv.writer(g)
+    w.writerow(["Designator", "Mid X", "Mid Y", "Layer", "Rotation"])
+    for r in csv.DictReader(f):
+        if r["Ref"].startswith("H"):
+            continue
+        w.writerow([r["Ref"], r["PosX"] + "mm", r["PosY"] + "mm",
+                    "Top" if r["Side"] == "top" else "Bottom", r["Rot"]])
+PY
 
 step "Schematic PDF + SVG"
 run sch export pdf -o "$DOCS/schematic.pdf" "$SCH"

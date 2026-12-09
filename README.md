@@ -5,14 +5,14 @@ An ESP32-controlled solar charge controller on a custom two-layer PCB. An LM2596
 ![KiCad 10](https://img.shields.io/badge/KiCad-10.0-314cb0?logo=kicad&logoColor=white)
 ![Layers](https://img.shields.io/badge/PCB-2%20layer%20%C2%B7%20106%20%C3%97%2072%20mm-2e7d32)
 ![DRC](https://img.shields.io/badge/DRC-0%20violations-2e7d32)
-![Status](https://img.shields.io/badge/status-Rev%20B%20%C2%B7%20unbuilt-yellow)
+![Status](https://img.shields.io/badge/status-v1.2%20%C2%B7%20unbuilt-yellow)
 ![License](https://img.shields.io/badge/license-MIT-blue)
 
 <p align="center">
-  <img src="images/pcb-3d-angle.png" width="720" alt="3D render of the Rev B board">
+  <img src="images/pcb-3d-angle.png" width="720" alt="3D render of the v1.2 board">
 </p>
 
-> **Rev B** fixes the circuit errors found in the Rev A design review: the buck freewheel diode, both current shunts, the input fuse, and the INA226 footprint. It passes ERC, DRC and the schematic-to-PCB parity check with zero issues, but it has not been built or bench-tested yet. See the [revision history](#revision-history).
+> **v1.2** is the version to order. v1.1 fixed the circuit errors found in the v1.0 design review (the buck freewheel diode, both current shunts, the input fuse and the INA226 footprint), and v1.2 makes the board ready to build: a 4 A power inductor, screw terminals, an ESP32 DevKit that plugs straight into sockets on the board, rated parts throughout, and JLCPCB assembly files. It passes ERC, DRC and the schematic-to-PCB parity check with zero issues, but it has not been built or bench-tested yet. See the [revision history](#revision-history).
 
 ---
 
@@ -23,6 +23,7 @@ An ESP32-controlled solar charge controller on a custom two-layer PCB. An LM2596
 - [Enclosure](#enclosure)
 - [Repository layout](#repository-layout)
 - [Building the outputs](#building-the-outputs)
+- [Ordering the board](#ordering-the-board)
 - [Revision history](#revision-history)
 - [Roadmap](#roadmap)
 - [Design notes](docs/design-notes.md)
@@ -55,32 +56,36 @@ flowchart LR
 | U1 | LM2596S-ADJ (TO-263-5) | 3 A buck regulator |
 | U2 | MCP4131-103 (DIP-8) | 10 kΩ, 7-bit SPI digipot in the feedback divider |
 | U3, U4 | INA226 (VSSOP-10) | Panel-side and output-side V/I/P monitors |
-| L1 | 100 µH | Buck inductor |
+| L1 | 100 µH, 13.5 × 12.6 mm molded (TAI-TECH TMPA1265SP-101MN-D) | Buck inductor, I<sub>sat</sub> 4 A |
 | D1 | 1N5822 | Reverse-polarity protection |
 | D2 | 1N5822 | Buck freewheel diode |
 | R2, R3 | 20 mΩ 2512, 1 W | Current shunts, in series with the panel input and the load output (±4.1 A range) |
-| C1 / C2 | 100 µF / 220 µF | Input and output bulk capacitance |
-| F1 | 1812 SMD fuse | Input overcurrent protection |
-| J1–J4 | 2.54 mm headers | Solar in, load out, ESP32 DevKit, UART debug |
+| C1 / C2 | 100 µF 50 V / 220 µF 35 V, low-ESR | Input and output bulk capacitance |
+| F1 | 1812 PTC, 2 A hold / 4 A trip, 33 V | Resettable input overcurrent protection |
+| J1, J2 | 2-pin screw terminals, 5.08 mm | Solar in, battery/load out |
+| J3 | Two 1×15 female sockets, 25.4 mm apart | 30-pin ESP32 DevKit V1 plugs straight in |
+| J4 | 1×3 header, 2.54 mm | UART debug |
 
-The full BOM is in [`hardware/fabrication/bom.csv`](hardware/fabrication/bom.csv). The schematic is available as a [PDF](docs/schematic.pdf) or an [SVG](images/schematic.svg).
+The full BOM, with manufacturer part numbers, is in [`hardware/fabrication/bom.csv`](hardware/fabrication/bom.csv). The schematic is available as a [PDF](docs/schematic.pdf) or an [SVG](images/schematic.svg).
 
 **Board:** 105.6 × 72.0 mm, 2 layers, 1.6 mm FR-4, 1.5 mm power traces, GND pour, four M3 mounting holes. It passes ERC, DRC (0 violations, 0 unconnected) and the schematic-to-PCB parity check.
 
-### ESP32 header (J3) signal map
+### ESP32 DevKit (J3) signal map
 
-| J3 pin | Signal | Connects to |
-|---|---|---|
-| 2 | `SPI_MOSI` | U2 SDI/SDO |
-| 14 | `SPI_SCK` | U2 SCK |
-| 16 | `SPI_CS` | U2 CS |
-| 4 | `I2C_SCL` | U3, U4 SCL |
-| 10 | `I2C_SDA` | U3, U4 SDA |
-| 6 | `UART_TX` | J4 pin 1 |
-| 30 | `+3.3V` | Logic supply, taken from the DevKit's 3V3 pin |
-| 3, 28, 29 | `GND` | Ground |
+J3 takes a **30-pin DOIT ESP32 DevKit V1** (51.5 × 28.3 mm, pin rows 25.4 mm apart), plugged in component side up with its USB port at the board's back edge. Odd J3 pins are the DevKit's left row and even pins its right row, counted from the antenna end, so the signals land on the ESP32's default VSPI and I²C pins:
 
-The ESP32 GPIO assigned to each signal depends on how the DevKit is wired to J3. The firmware will define this mapping in one config header.
+| J3 pin | DevKit pin | GPIO | Signal | Connects to |
+|---|---|---|---|---|
+| 2 | D23 | 23 | `SPI_MOSI` | U2 SDI/SDO |
+| 14 | D18 | 18 | `SPI_SCK` | U2 SCK |
+| 16 | D5 | 5 | `SPI_CS` | U2 CS |
+| 4 | D22 | 22 | `I2C_SCL` | U3, U4 SCL |
+| 10 | D21 | 21 | `I2C_SDA` | U3, U4 SDA |
+| 6 | TX0 | 1 | `UART_TX` | J4 pin 1 (mirrors the USB serial console) |
+| 30 | 3V3 | – | `+3.3V` | Logic supply, from the DevKit's regulator |
+| 27, 28 | GND | – | `GND` | Ground |
+
+The other pins, including VIN (J3 pin 29), are left unconnected. Clone DevKits are not all identical, so before ordering, check with a ruler that your DevKit's two pin rows are 25.4 mm (1.0 in) apart and that its pinout matches the table.
 
 <details>
 <summary><b>More renders</b></summary>
@@ -93,7 +98,7 @@ The ESP32 GPIO assigned to each signal depends on how the DevKit is wired to J3.
 
 ## Enclosure
 
-A two-part, support-free 3D-printable enclosure holds the board and the ESP32 DevKit. Cable glands take the solar and battery leads, and a USB port connects a laptop. It is generated by a parametric Blender script, and STLs are ready to print.
+A two-part, support-free 3D-printable enclosure holds the board with the ESP32 DevKit plugged in. Cable glands line up with the two screw terminals, and a USB port in the back wall lines up with the DevKit, so a laptop plugs straight in. It is generated by a parametric Blender script, and STLs are ready to print.
 
 <p align="center">
   <img src="images/enclosure-hero.png" width="760" alt="Concept render of the enclosure wired to a panel, battery and laptop">
@@ -129,15 +134,43 @@ Requirements: [KiCad 10](https://www.kicad.org/download/) or newer. The script f
 
 Gerbers are written to `hardware/fabrication/gerbers/` and zipped as `hardware/fabrication/solar-mppt-charge-controller-gerbers.zip`, ready to upload to a PCB fab house. They are git-ignored on purpose: rebuild them from source instead of committing stale copies.
 
-To open the design, launch KiCad and open `hardware/kicad/solar-mppt-charge-controller/solar-mppt-charge-controller.kicad_pro`.
+To open the design, launch KiCad and open `hardware/kicad/solar-mppt-charge-controller/solar-mppt-charge-controller.kicad_pro`. The project's own footprints (DevKit sockets, inductor) are in `mppt.pretty/`, registered in the project's `fp-lib-table`.
+
+## Ordering the board
+
+The board is set up for JLCPCB's PCB assembly service. `./scripts/export.sh` writes the three files it asks for:
+
+| File | Upload as |
+|---|---|
+| `hardware/fabrication/solar-mppt-charge-controller-gerbers.zip` | Gerber files: 2 layers, 1.6 mm, any colour |
+| `hardware/fabrication/jlcpcb-bom.csv` | Bill of materials |
+| `hardware/fabrication/jlcpcb-cpl.csv` | Pick-and-place (CPL) |
+
+- **LCSC part numbers** are filled in for the SMD parts that need precise placement: both INA226s, the LM2596, the inductor, the PTC fuse, and the 0805 resistor and capacitors. For the other rows, use JLCPCB's part search to match the value and footprint, using the MPN column in `bom.csv` as a guide.
+- **Through-hole parts** are D1, D2, C1, C2, U2, J1–J4 and the DevKit sockets. Either add JLCPCB's through-hole assembly, or solder them yourself. They're all large and easy to hand-solder.
+- **Check the rotation preview.** JLCPCB's rotation conventions differ from KiCad's for some packages. Make sure every part on their placement preview lines up with its pads (pin 1 of U3 and U4, and the U1 tab, especially) before you confirm the order.
 
 ## Revision history
 
-### Rev B (current)
+Versions are numbered *major.minor*. A minor bump is a revised board that keeps the same circuit idea. v1.0 and v1.1 were first called Rev A and Rev B, and older commits still use those names.
 
-A netlist review of Rev A against the LM2596 and INA226 datasheet reference circuits found errors that DRC could not catch, because the copper matched the schematic. The errors were in the schematic itself. Rev B fixes them in both the schematic and the layout. Details are in [design-notes.md](docs/design-notes.md#rev-a-design-review).
+### v1.2 (current): ready to order
 
-| # | Rev A problem | Rev B fix |
+| Change | Why |
+|---|---|
+| L1: 11 × 4.5 mm axial footprint → 13.5 × 12.6 mm molded power inductor, 100 µH, I<sub>sat</sub> 4 A | An axial inductor that size is rated for a few hundred mA and would saturate at the 1–3 A this converter carries |
+| J3: 2×15 header (2.54 mm rows) → two 1×15 sockets 25.4 mm apart | The ESP32 DevKit plugs straight into the board, so there are no jumper wires |
+| J3 pin 29: `GND` → unconnected, pin 27 → `GND`, pin 3 → unconnected | On the DevKit, pin 29 is VIN (USB 5 V) and pin 3 is a GPIO. Plugging a DevKit into the old mapping would have shorted USB 5 V to ground |
+| J1, J2: pin headers → 5.08 mm screw terminals | Proper wire clamps for the solar and battery leads |
+| F1 rated: 2 A hold / 4 A trip, 33 V PTC | Resettable, and sized for a 12 V panel up to about 35 W |
+| C1 100 µF **50 V**, C2 220 µF **35 V**, low-ESR | Voltage ratings above the panel and battery voltages |
+| MPN and LCSC fields, JLCPCB BOM/CPL export | So the board can be ordered with the SMD parts assembled |
+
+### v1.1: design-review fixes
+
+A netlist review of v1.0 against the LM2596 and INA226 datasheet reference circuits found errors that DRC could not catch, because the copper matched the schematic. The errors were in the schematic itself. v1.1 fixes them in both the schematic and the layout. Details are in [design-notes.md](docs/design-notes.md#v10-design-review).
+
+| # | v1.0 problem | v1.1 fix |
 |---|---|---|
 | 1 | 🔴 D2 freewheel diode on `VOUT`, so the switch node had no freewheel path | D2 moved to the switch node (U1 OUT / L1) and placed next to L1, anode to the GND pour |
 | 2 | 🔴 Shunts R2 and R3 only connected to the INA226 inputs, so current bypassed them | Both shunts now carry the full current: `PANEL_IN → R2 → PANEL_SENSE → U1` and `VOUT → R3 → LOAD_SENSE → J2`, with Kelvin sense traces to each INA226 |
@@ -148,22 +181,26 @@ A netlist review of Rev A against the LM2596 and INA226 datasheet reference circ
 
 Power-path traces touched by the fixes are 1.5 mm wide, matching the board's power net class. The INA226 Vbus pins now measure after the shunt, so they read the voltage the converter and the load actually see.
 
+### v1.0
+
+First complete design: schematic, footprints, placement and routing, ERC and DRC clean.
+
 ### Still open
 
-- **J3 header geometry.** J3 is a 2×15 header with 2.54 mm row spacing, which doesn't match an ESP32 DevKit's row spacing. Fixing it depends on which DevKit is used, so it is planned for Rev C.
 - **No on-board 3.3 V supply.** Logic power still comes from the DevKit's USB.
-- **Feedback trace near the switch node.** The FB trace runs parallel to the switch node near U1, as in Rev A. It works, but moving it would reduce noise coupling.
+- **Feedback trace near the switch node.** The FB trace runs parallel to the switch node near U1, as in v1.0. It works, but moving it would reduce noise coupling.
 
 ## Roadmap
 
 - [x] Schematic, ERC clean
 - [x] Footprints, placement, routing, DRC clean
 - [x] Reproducible fabrication outputs (`scripts/export.sh`)
-- [x] Rev A design review ([findings](docs/design-notes.md#rev-a-design-review))
-- [x] Rev B: buck diode, shunts, fuse, INA226 footprint, shunt value ([changes](#revision-history))
+- [x] v1.0 design review ([findings](docs/design-notes.md#v10-design-review))
+- [x] v1.1: buck diode, shunts, fuse, INA226 footprint, shunt value ([changes](#revision-history))
 - [x] 3D-printable enclosure ([enclosure/](enclosure/README.md))
-- [ ] Order and assemble Rev B, print and test-fit the enclosure
-- [ ] Rev C: DevKit socket spacing, on-board 3.3 V supply so the board runs from the panel alone
+- [x] v1.2: ready to order (power inductor, DevKit sockets, screw terminals, rated parts, JLCPCB files)
+- [ ] Order and assemble v1.2, print and test-fit the enclosure
+- [ ] v1.3: on-board 3.3 V supply so the board runs from the panel alone
 - [ ] Firmware: INA226 and MCP4131 drivers, perturb-and-observe MPPT loop, Wi-Fi/serial telemetry
 - [ ] Bench validation: efficiency vs. load, MPPT tracking under a simulated irradiance sweep
 - [ ] Publish logged test data and plots

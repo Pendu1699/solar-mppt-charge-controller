@@ -2,8 +2,9 @@
 Parametric 3D-printable enclosure for the Solar MPPT Charge Controller.
 
 Builds two support-free parts in Blender (1 Blender unit = 1 mm):
-  base  - tub with PCB standoffs, ESP32 DevKit cradle, two PG7 cable-gland
-          holes, a USB port for the laptop cable, side vents, mounting ears
+  base  - tub with PCB standoffs, two PG7 cable-gland holes lined up with the
+          J1/J2 screw terminals, a USB port in line with the plugged-in ESP32
+          DevKit, vents above the LM2596, mounting ears
   lid   - screw-down lid with a locating skirt
 
 Run headless to (re)generate the STL files:
@@ -34,28 +35,32 @@ CORNER_R = 5.0        # outer corner radius
 # PCB (from the KiCad board outline)
 PCB_W, PCB_D, PCB_T = 105.69, 72.03, 1.6
 PCB_HOLES = [(3.02, 3.03), (102.66, 3.03), (3.02, 69.0), (102.66, 69.0)]
-PCB_OFFSET = (4.0, 5.0)        # PCB corner inside the cavity
+PCB_OFFSET = (12.0, 12.0)      # PCB corner inside the cavity: room for the wires to J1 (left) and J2 (front)
 STANDOFF_H = 6.0               # clearance under the board for THT leads
 STANDOFF_R = 3.25
 PILOT_R = 1.25                 # 2.5 mm: self-tapping M3. Use 2.0 for M3 heat-set inserts (4.0 mm hole)
 
-# ESP32 DevKit (30-pin, ~51.5 x 28.3 mm) cradle beside the PCB
-DEVKIT_W, DEVKIT_L = 28.6, 51.8   # pocket incl. 0.3 mm clearance
-DEVKIT_X = 131.0                  # pocket centre (cavity coords)
-DEVKIT_Y0 = 2.0                   # USB end towards the front wall
-DEVKIT_LEDGE = 24.0               # PCB rests here: 2.5 spacer + 14 mm Dupont housings + wire bend below it
-DEVKIT_RIM = 2.5
+# ESP32 DevKit plugged into J3 on the board (USB end at the board's back edge).
+# Positions are in board coords (mm from the PCB's front-left corner).
+DEVKIT_USB_X = 84.46              # centre of the DevKit = middle of the two socket rows
+SOCKET_H, SPACER_H = 8.5, 2.5     # female socket height + the DevKit's male-pin spacer
+USB_Z = STANDOFF_H + PCB_T + SOCKET_H + SPACER_H + 1.6 + 1.5   # micro-USB centre above the floor
 
-# Cavity
-INNER_W, INNER_D, INNER_H = 152.0, 82.0, 38.0
+# Board coords of the screw terminals' wire entries (from the KiCad layout)
+J1_Y = 58.49                      # J1 on the left edge, centre between its two pads
+J2_X = 50.20                      # J2 on the front edge
+
+# Cavity: board + 12 mm on the wiring sides, 8 mm elsewhere (clears the corner bosses)
+INNER_W, INNER_D, INNER_H = 126.0, 92.0, 32.0
 INNER_R = CORNER_R - WALL
 
 # Openings (cavity coords; z measured from the floor top)
 GLAND_R = 6.3                       # PG7 cable gland: 12.5 mm hole (M12)
-SOLAR_GLAND = ("left", 64.0, 24.0)  # (wall, position along wall, z)
-LOAD_GLAND = ("front", 99.0, 24.0)
-USB_CUT = ("front", DEVKIT_X, DEVKIT_LEDGE + 3.2, 12.0, 8.0)  # (wall, u, z, w, h)
-VENTS = ("back", 25.0, 5, 5.0, 2.5, 20.0, 12.0)   # (wall, u0, n, pitch, w, z0, h) over the LM2596
+GLAND_Z = 12.0                      # level with the terminal wire entries; inner nut clears the floor
+SOLAR_GLAND = ("left", PCB_OFFSET[1] + J1_Y, GLAND_Z)   # (wall, position along wall, z)
+LOAD_GLAND = ("front", PCB_OFFSET[0] + J2_X, GLAND_Z)
+USB_CUT = ("back", PCB_OFFSET[0] + DEVKIT_USB_X, USB_Z, 13.0, 9.0)  # (wall, u, z, w, h): fits a moulded plug
+VENTS = ("back", 35.0, 5, 5.0, 2.5, 13.0, 10.0)   # (wall, u0, n, pitch, w, z0, h) over the LM2596
 
 # Lid
 LID_CLEAR = 0.3       # skirt-to-wall clearance per side
@@ -66,7 +71,7 @@ SCREW_CLEAR_R, CBORE_R, CBORE_D = 1.7, 3.1, 1.8
 # Mounting ears
 EAR_LEN, EAR_W, EAR_T, EAR_SLOT_R = 10.0, 24.0, 4.0, 2.25
 
-LABEL = "SOLAR MPPT  REV B"
+LABEL = "SOLAR MPPT  V1.2"
 LABEL_SIZE, LABEL_DEPTH = 6.0, 0.6
 
 OUTER_W, OUTER_D = INNER_W + 2 * WALL, INNER_D + 2 * WALL
@@ -181,24 +186,11 @@ def build_base():
         boolean(base, prism(f"so{k}", circle(STANDOFF_R, x, y), FLOOR - 0.01, FLOOR + STANDOFF_H), "UNION")
         boolean(base, prism(f"sop{k}", circle(PILOT_R, x, y, 24), FLOOR - 1.2, FLOOR + STANDOFF_H + 1), "DIFFERENCE")
 
-    # ESP32 DevKit cradle: two end blocks with a ledge + rim, open sides for jumper wires
-    x0 = CX + DEVKIT_X - DEVKIT_W / 2
-    y0 = CY + DEVKIT_Y0
-    cw, cl = DEVKIT_W + 2 * DEVKIT_RIM, DEVKIT_L + 2 * DEVKIT_RIM
-    top = FLOOR + DEVKIT_LEDGE + 3.0
-    cradle = prism("cradle", rrect(cw, cl, 1.5, x0 - DEVKIT_RIM, y0 - DEVKIT_RIM), FLOOR - 0.01, top)
-    boolean(cradle, prism("pocket", rrect(DEVKIT_W, DEVKIT_L, 0.8, x0, y0), FLOOR + DEVKIT_LEDGE, top + 1), "DIFFERENCE")
-    end = 7.0  # ledge depth under each end of the DevKit
-    boolean(cradle, prism("wires", [(x0 - DEVKIT_RIM - 1, y0 + end), (x0 + DEVKIT_W + DEVKIT_RIM + 1, y0 + end),
-                                     (x0 + DEVKIT_W + DEVKIT_RIM + 1, y0 + DEVKIT_L - end), (x0 - DEVKIT_RIM - 1, y0 + DEVKIT_L - end)],
-                                     FLOOR, top + 1), "DIFFERENCE")
-    boolean(base, cradle, "UNION")
-
     # cable glands (teardrop holes print without supports)
     for nm, (wall, u, z) in (("solar", SOLAR_GLAND), ("load", LOAD_GLAND)):
         boolean(base, wall_cut(f"gland_{nm}", wall, [(u + p[0], z + p[1]) for p in teardrop(GLAND_R)]), "DIFFERENCE")
 
-    # USB port for the laptop cable
+    # USB port for the laptop cable, in line with the DevKit's micro-USB
     wall, u, z, w, h = USB_CUT
     boolean(base, wall_cut("usb", wall, rrect(w, h, 2.0, u - w / 2, z - h / 2)), "DIFFERENCE")
 

@@ -1,5 +1,5 @@
 """
-Concept render of the finished build: printed enclosure with the Rev B board
+Concept render of the finished build: printed enclosure with the v1.2 board
 inside, a 20 W panel, a 12 V battery, and a laptop showing live telemetry.
 
     Blender -b --factory-startup -P enclosure/render/render_scene.py -- \
@@ -126,7 +126,7 @@ M = {
     "black": mat("Black", srgb("#18191c"), 0.45),
     "copper": mat("Brass", srgb("#c8a24a"), 0.3, 1.0),
     "pcb_black": mat("PCB black", srgb("#16181c"), 0.4),
-    "shield": mat("Shield", srgb("#b8bcc2"), 0.25, 1.0),
+    "shield": mat("Shield", srgb("#b8bcc2"), 0.4, 1.0),
     "usb": mat("USB cable", srgb("#e9e9ea"), 0.5),
     "key": mat("Keys", srgb("#1b1c1f"), 0.6),
     "wire": [mat(f"wire{i}", srgb(c), 0.45) for i, c in enumerate(["#d32f2f", "#212121", "#fbc02d", "#43a047", "#1e88e5", "#fafafa", "#8e24aa", "#fb8c00"])],
@@ -156,37 +156,26 @@ def kicad(xk, yk, z=0.0):
     return Vector((PX + xk - 100.336, PY + 130.025 - yk, PZ + E.PCB_T + z))
 
 
-# --- ESP32 DevKit in its cradle
-dx0 = E.CX + E.DEVKIT_X - 28.3 / 2
-dy0 = E.CY + E.DEVKIT_Y0 + 0.15
-dz = E.FLOOR + E.DEVKIT_LEDGE
-box("devkit_pcb", (28.3, 51.5, 1.6), (dx0 + 14.15, dy0 + 25.75, dz + 0.8), M["pcb_black"])
-box("esp32_shield", (16.0, 18.0, 3.0), (dx0 + 14.15, dy0 + 37.5, dz + 3.1), M["shield"], bevel=0.3)
-box("esp32_ant", (18.0, 6.0, 0.8), (dx0 + 14.15, dy0 + 48.0, dz + 2.0), M["pcb_black"])
-box("usb_micro", (7.6, 5.6, 2.6), (dx0 + 14.15, dy0 + 2.0, dz + 2.9), M["shield"], bevel=0.3)
-for bx in (dx0 + 5, dx0 + 23.3):
-    box("button", (4, 3, 1.4), (bx, dy0 + 6.5, dz + 2.3), M["shield"])
-pins_dk = []
-for col in (dx0 + 1.27, dx0 + 28.3 - 1.27):
-    box("dk_spacer", (2.5, 15 * 2.54, 2.5), (col, dy0 + 25.75, dz - 1.25), M["black"])
-    for i in range(15):
-        y = dy0 + 25.75 + (i - 7) * 2.54
-        pins_dk.append(Vector((col, y, dz - 2.5)))
-        box("dk_pin", (0.64, 0.64, 8.5), (col, y, dz - 2.5 - 2.5), M["copper"])
+# --- stand-ins for parts whose STEP models don't come through KiCad's GLB export
+#     (the LM2596 and the inductor arrive as empty nodes, the fuse has no model)
+box("U1_body", (10.2, 9.0, 4.4), kicad(133.5, 89.6, 2.2), M["black"], bevel=0.3)
+box("U1_tab", (10.2, 2.0, 1.3), kicad(133.5, 94.6, 0.65), M["shield"])
+for k in range(5):
+    box("U1_lead", (0.8, 5.0, 0.5), kicad(133.5 + (k - 2) * 1.7, 82.8, 0.6), M["shield"])
+box("L1_body", (12.5, 13.5, 6.2), kicad(108.5, 88.0, 3.1), mat("Ferrite", srgb("#2b2d31"), 0.7), bevel=0.6)
+box("F1_body", (4.5, 3.2, 1.6), kicad(123.5, 69.5, 0.8), mat("PTC", srgb("#c9b458"), 0.5), bevel=0.2)
 
-# --- jumper wires J3 -> DevKit (Dupont housings both ends)
-j3 = [(177.5, 112.7), (180.04, 110.16), (177.5, 110.16), (177.5, 107.62), (177.5, 102.54),
-      (177.5, 97.46), (177.5, 94.92), (177.5, 77.14)]
-targets = [pins_dk[i] for i in (2, 3, 5, 6, 8, 10, 11, 14)]
-for k, ((xk, yk), t) in enumerate(zip(j3, targets)):
-    p = kicad(xk, yk)
-    box("dupont", (2.5, 2.5, 14), (p.x, p.y, p.z + 2.5 + 7), M["black"])
-    box("dupont_t", (2.5, 2.5, 14), (t.x, t.y, t.z - 7 - 1.5), M["black"])
-    top = Vector((p.x, p.y, p.z + 16.5))
-    bot = Vector((t.x, t.y, t.z - 15.5))
-    mid = (top + bot) / 2
-    cable(f"jumper{k}", [top, top + Vector((0, 0, 4 + k * 0.6)), Vector((mid.x, mid.y, E.FLOOR + 6 + k * 0.8)),
-                         bot - Vector((0, 0, 3)), bot], 0.75, M["wire"][k % 8])
+# --- ESP32 DevKit plugged into the J3 sockets (USB end at the board's back edge)
+DKX, DKY = 184.8, 84.225                    # KiCad centre of the DevKit body
+DKZ = 8.5 + 2.5                             # socket height + the DevKit's pin spacer
+box("devkit_pcb", (28.3, 51.45, 1.6), kicad(DKX, DKY, DKZ + 0.8), M["pcb_black"])
+box("esp32_shield", (16.0, 18.0, 3.0), kicad(DKX, 95.5, DKZ + 3.1), M["shield"], bevel=0.3)
+box("esp32_ant", (18.0, 6.0, 0.8), kicad(DKX, 106.5, DKZ + 2.0), M["pcb_black"])
+box("usb_micro", (7.6, 5.6, 2.6), kicad(DKX, 60.8, DKZ + 2.9), M["shield"], bevel=0.3)
+for bx in (DKX - 9.0, DKX + 9.0):
+    box("button", (4, 3, 1.4), kicad(bx, 65.0, DKZ + 2.3), M["shield"])
+for col in (172.1, 197.5):
+    box("dk_spacer", (2.5, 15 * 2.54, 2.5), kicad(col, 81.28, DKZ - 1.25), M["black"])
 
 # --- cable glands (PG7) and their outside geometry
 def gland(wall, u, z):
@@ -204,19 +193,18 @@ def gland(wall, u, z):
 
 solar_exit, _ = gland(*E.SOLAR_GLAND)
 load_exit, _ = gland(*E.LOAD_GLAND)
-o, uu, vv, n = E.wall_frame("front")
+o, uu, vv, n = E.wall_frame("back")
 usb_port = Vector(o) + Vector(uu) * E.USB_CUT[1] + Vector((0, 0, E.USB_CUT[2]))
-box("usb_plug", (11, 16, 7), usb_port + Vector((0, -6, 0)), M["usb"], bevel=1.5)
+box("usb_plug", (11, 18, 7), usb_port + Vector((0, 3, 0)), M["usb"], bevel=1.5)
 
-# wires inside from the glands to J1 / J2
-j1 = kicad(113.65, 69.0, 9)
-j2 = kicad(195.5, 118.5, 9)
+# wires inside from the glands into the J1 / J2 screw terminals
 s_in = Vector(E.wall_frame("left")[0]) + Vector((E.WALL + 6, E.SOLAR_GLAND[1], E.SOLAR_GLAND[2]))
 l_in = Vector(E.wall_frame("front")[0]) + Vector((E.LOAD_GLAND[1], E.WALL + 6, E.LOAD_GLAND[2]))
-cable("solar_in_r", [s_in + Vector((0, 1.2, 0)), (s_in + j1) / 2 + Vector((0, 2, 6)), j1 + Vector((0, 1.3, 0))], 0.9, M["red"])
-cable("solar_in_b", [s_in - Vector((0, 1.2, 0)), (s_in + j1) / 2 + Vector((0, -1, 6)), j1 + Vector((0, -1.3, 0))], 0.9, M["black"])
-cable("load_in_r", [l_in + Vector((1.2, 0, 0)), (l_in + j2) / 2 + Vector((2, 0, 6)), j2 + Vector((0, 1.3, 0))], 0.9, M["red"])
-cable("load_in_b", [l_in - Vector((1.2, 0, 0)), (l_in + j2) / 2 + Vector((-2, 0, 6)), j2 + Vector((0, -1.3, 0))], 0.9, M["black"])
+for nm, a, b, m in (("solar_in_r", s_in + Vector((0, 1.3, 0)), kicad(101.2, 69.0, 4.5), M["red"]),
+                    ("solar_in_b", s_in - Vector((0, 1.3, 0)), kicad(101.2, 74.08, 4.5), M["black"]),
+                    ("load_in_r", l_in - Vector((1.3, 0, 0)), kicad(148.0, 129.0, 4.5), M["red"]),
+                    ("load_in_b", l_in + Vector((1.3, 0, 0)), kicad(153.08, 129.0, 4.5), M["black"])):
+    cable(nm, [a, (a + b) / 2 + Vector((0, 0, -1.5)), b], 0.9, m)
 
 # --- desk
 desk = box("desk", (2600, 1600, 30), (200, 150, -15))
@@ -342,8 +330,9 @@ lap.location = (370, 70, 0)
 lap.rotation_euler = (0, 0, math.radians(-38))
 bpy.context.view_layer.update()
 lap_port = lap.matrix_world @ Vector((-LW / 2 - 1, -10, 7))
-cable("usb_cable", [usb_port + Vector((0, -14, 0)), usb_port + Vector((6, -45, -16)), Vector((usb_port.x + 30, -75, 5)), Vector((200, -85, 5)),
-                    Vector((lap_port.x - 60, lap_port.y - 30, 5)), lap_port + Vector((-25, 0, -2)), lap_port], 1.9, M["usb"])
+lap_in = lap.matrix_world @ Vector((-LW / 2 - 28, -10, 5))
+cable("usb_cable", [usb_port + Vector((0, 12, 0)), usb_port + Vector((0, 32, -10)), Vector((usb_port.x + 25, usb_port.y + 48, 5)),
+                    Vector((lap_in.x - 40, lap_in.y + 10, 5)), lap_in, lap_port], 1.9, M["usb"])
 box("usb_a", (14, 8, 5), lap_port + Vector((-5, 0, 0)), M["usb"], bevel=1, rot=(0, 0, math.radians(-38)))
 
 # ----------------------------------------------------------------- lights, camera
@@ -379,7 +368,7 @@ if SHOT == "hero":
 else:
     cam.data.lens = 50
     cam.location = (250, -250, 420)
-    target = (80, 52, 22)
+    target = (66, 50, 18)
     cam.data.dof.aperture_fstop = 8
 look_at(cam, target)
 cam.data.dof.focus_distance = (Vector(target) - cam.location).length
