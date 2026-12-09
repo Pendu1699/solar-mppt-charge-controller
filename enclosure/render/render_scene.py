@@ -4,7 +4,7 @@ inside, a 3S 18650 pack in the battery tray underneath, a 20 W panel, and a
 laptop showing live telemetry.
 
     Blender -b --factory-startup -P enclosure/render/render_scene.py -- \
-        --shot hero|exploded [--samples 128] [--res 1920x1080] [--out file.png]
+        --shot hero|exploded|lid [--samples 128] [--res 1920x1080] [--out file.png]
 
 Needs enclosure/render/board.glb (KiCad 3D export, made by scripts/export.sh)
 and enclosure/render/dashboard.png (screenshot of dashboard.html).
@@ -108,12 +108,13 @@ def look_at(ob, target):
     ob.rotation_euler = d.to_track_quat("-Z", "Y").to_euler()
 
 
-base, lid, tray = E.build()    # resets the file, so build before making materials
+base, lid, tray, inlay = E.build()    # resets the file, so build before making materials
 
 # ----------------------------------------------------------------- materials
 M = {
-    "base": mat("PETG charcoal", srgb("#2a2e35"), 0.42, **{"Coat Weight": 0.15}),
-    "lid": mat("PETG orange", srgb("#e8751a"), 0.38, **{"Coat Weight": 0.2}),
+    "base": mat("PETG graphite", srgb("#2a2e35"), 0.55, **{"Coat Weight": 0.08}),
+    "lid": mat("PETG Nihang blue", srgb("#173182"), 0.42, **{"Coat Weight": 0.15}),
+    "inlay": mat("PETG saffron", srgb("#f39200"), 0.4, **{"Coat Weight": 0.15}),
     "clear": mat("PETG clear", (0.92, 0.95, 0.97), 0.18, **{"Transmission Weight": 1.0, "IOR": 1.57}),
     "nylon": mat("Nylon black", srgb("#141518"), 0.55),
     "alu": mat("Aluminium", srgb("#c9ccd1"), 0.3, 1.0),
@@ -137,9 +138,12 @@ M = {
 assign(base, M["base"])
 assign(lid, M["lid"])
 assign(tray, M["base"])
+assign(inlay, M["inlay"])
+inlay.parent = lid
 if SHOT == "exploded":
-    lid.location.z += 95
-    lid.location.y += 70
+    lid.location.z += 70
+    lid.location.y += 55
+    lid.location.x += 35
 scene = bpy.context.scene
 
 # --- PCB (KiCad GLB, metres, absolute KiCad coords with Y flipped)
@@ -370,15 +374,20 @@ scene.collection.objects.link(cam)
 scene.camera = cam
 cam.data.clip_end = 20000
 cam.data.dof.use_dof = True
-if SHOT == "hero":
+if SHOT == "lid":
+    cam.data.lens = 60
+    cam.location = (175, -165, 330)
+    target = (64, 48, 60)
+    cam.data.dof.aperture_fstop = 16
+elif SHOT == "hero":
     cam.data.lens = 31
     cam.location = (330, -660, 360)
     target = (90, 120, 80)
     cam.data.dof.aperture_fstop = 11
 else:
     cam.data.lens = 50
-    cam.location = (180, -300, 470)
-    target = (0, 45, 18)
+    cam.location = (190, -330, 540)
+    target = (10, 70, 30)
     cam.data.dof.aperture_fstop = 8
 look_at(cam, target)
 cam.data.dof.focus_distance = (Vector(target) - cam.location).length

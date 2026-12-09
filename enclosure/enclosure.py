@@ -8,6 +8,12 @@ Builds two support-free parts in Blender (1 Blender unit = 1 mm):
   lid   - screw-down lid with a locating skirt
   tray  - battery tray that bolts under the base and boxes in a 3S 18650 pack,
           so the battery is held on all six sides and nothing moves inside
+  lid-inlay - the lid artwork as a separate body that fills its recess, for
+          two-colour printing (AMS / MMU, or a filament swap)
+
+The lid carries a stencil of a Nihang, traced from a 19th-century painting by
+art/make_stencil.py, and the sun of the Sikh Empire, inside a floral border in
+the style of Indo-Persian manuscript borders (art/make_motifs.py).
 
 Run headless to (re)generate the STL files:
 
@@ -18,6 +24,7 @@ Every dimension lives in the PARAMETERS block below. The PCB numbers come
 straight from hardware/kicad (board outline and the four M3 holes).
 """
 
+import json
 import math
 import os
 import sys
@@ -32,7 +39,9 @@ from mathutils import Vector
 WALL = 2.4            # side walls: 6 perimeters at 0.4 mm
 FLOOR = 2.4           # base floor
 LID_T = 3.0           # lid plate
-CORNER_R = 5.0        # outer corner radius
+CORNER_R = 9.0        # outer corner radius
+EDGE_CH = 0.8         # chamfer on every outer horizontal edge: V-grooves where the parts meet
+LID_CH = 1.2          # bigger chamfer round the top of the lid
 
 # PCB (from the KiCad board outline)
 PCB_W, PCB_D, PCB_T = 105.69, 72.03, 1.6
@@ -82,6 +91,14 @@ TRAY_PILOT_D = 15.0            # pilot depth up into the base's corner bosses
 
 # Mounting ears
 EAR_LEN, EAR_W, EAR_T, EAR_SLOT_R = 10.0, 24.0, 4.0, 2.25
+
+# Lid artwork, debossed into the lid's top face
+ART = True
+ART_D = 0.6                     # recess depth: 3 layers at 0.2 mm
+NIHANG_H = 55.0                 # stencil height
+NIHANG_X = 0.695                # centre, as a fraction of the lid width
+SUN_X, SUN_R = 0.318, 21.0      # Sikh Empire sun: centre (fraction of width) and outer radius
+HERE = os.path.dirname(os.path.abspath(__file__))
 
 LABEL = "SOLAR MPPT  V1.3"
 LABEL_SIZE, LABEL_DEPTH = 6.0, 0.6
@@ -143,6 +160,36 @@ def mesh_from_polygon(name, pts, origin, u, v, n, depth):
     return ob
 
 
+def slab(name, w, d, r, z0, z1, ch_bot=0.0, ch_top=0.0, x0=0.0, y0=0.0, seg=12):
+    """Rounded-rectangle block with 45-degree chamfers on its bottom and top edges."""
+    rings = []
+    if ch_bot:
+        rings.append((z0, ch_bot))
+    rings.append((z0 + ch_bot, 0.0))
+    rings.append((z1 - ch_top, 0.0))
+    if ch_top:
+        rings.append((z1, ch_top))
+    bm = bmesh.new()
+    loops = []
+    for z, inset in rings:
+        pts = rrect(w - 2 * inset, d - 2 * inset, r - inset, x0 + inset, y0 + inset, seg)
+        loops.append([bm.verts.new((x, y, z)) for x, y in pts])
+    bm.faces.new(list(reversed(loops[0])))
+    bm.faces.new(loops[-1])
+    for a, b in zip(loops, loops[1:]):
+        k = len(a)
+        for i in range(k):
+            j = (i + 1) % k
+            bm.faces.new((a[i], a[j], b[j], b[i]))
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    me = bpy.data.meshes.new(name)
+    bm.to_mesh(me)
+    bm.free()
+    ob = bpy.data.objects.new(name, me)
+    bpy.context.scene.collection.objects.link(ob)
+    return ob
+
+
 def prism(name, pts, z0, z1):
     return mesh_from_polygon(name, pts, (0, 0, z0), (1, 0, 0), (0, 1, 0), (0, 0, 1), z1 - z0)
 
@@ -176,6 +223,60 @@ def wall_cut(name, wall, pts):
 
 
 # --------------------------------------------------------------------------
+# lid artwork (2D loops in world x/y, filled even-odd: a loop inside a loop is a hole)
+# --------------------------------------------------------------------------
+def load_art(name):
+    with open(os.path.join(HERE, "art", name + ".json")) as f:
+        return json.load(f)
+
+
+def sun(cx, cy, R):
+    return [[(cx + x * R, cy + y * R) for x, y in lp] for lp in load_art("sun")["loops"]]
+
+
+def nihang(cx, cy, h):
+    return [[(cx + x * h, cy + y * h) for x, y in lp] for lp in load_art("nihang")["loops"]]
+
+
+def lid_art_loops():
+    frame = load_art("frame")
+    if [round(v, 1) for v in frame["lid"]] != [round(OUTER_W, 1), round(OUTER_D, 1)]:
+        sys.exit("art/frame.json was drawn for a different lid size: update art/make_motifs.py and rerun it")
+    loops = [[tuple(p) for p in lp] for lp in frame["loops"]]
+    loops += sun(OUTER_W * SUN_X, OUTER_D / 2, SUN_R)
+    loops += nihang(OUTER_W * NIHANG_X, OUTER_D / 2, NIHANG_H)
+    return loops
+
+
+def art_solid(name, loops, z0, z1):
+    """Extrude even-odd-filled loops between z0 and z1 (via a filled 2D curve)."""
+    cu = bpy.data.curves.new(name, "CURVE")
+    cu.dimensions, cu.fill_mode = "2D", "BOTH"
+    for lp in loops:
+        sp = cu.splines.new("POLY")
+        sp.points.add(len(lp) - 1)
+        for p, (x, y) in zip(sp.points, lp):
+            p.co = (x, y, 0.0, 1.0)
+        sp.use_cyclic_u = True
+    cu.extrude = (z1 - z0) / 2
+    ob = bpy.data.objects.new(name, cu)
+    bpy.context.scene.collection.objects.link(ob)
+    ob.location.z = (z0 + z1) / 2
+    bpy.ops.object.select_all(action="DESELECT")
+    ob.select_set(True)
+    bpy.context.view_layer.objects.active = ob
+    bpy.ops.object.convert(target="MESH")
+    bpy.ops.object.transform_apply(location=True)
+    bm = bmesh.new()
+    bm.from_mesh(ob.data)
+    bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=1e-4)
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    bm.to_mesh(ob.data)
+    bm.free()
+    return ob
+
+
+# --------------------------------------------------------------------------
 # parts
 # --------------------------------------------------------------------------
 def boss_xy():
@@ -195,7 +296,7 @@ def add_ears(part, z0):
 
 
 def build_base():
-    base = prism("base", rrect(OUTER_W, OUTER_D, CORNER_R), 0, BASE_H)
+    base = slab("base", OUTER_W, OUTER_D, CORNER_R, 0, BASE_H, EDGE_CH, EDGE_CH)
     boolean(base, prism("cavity", rrect(INNER_W, INNER_D, INNER_R, CX, CY), FLOOR, BASE_H + 1), "DIFFERENCE")
 
     # lid screw bosses in the corners
@@ -251,7 +352,7 @@ def build_base():
 
 def build_lid():
     z = BASE_H
-    lid = prism("lid", rrect(OUTER_W, OUTER_D, CORNER_R), z, z + LID_T)
+    lid = slab("lid", OUTER_W, OUTER_D, CORNER_R, z, z + LID_T, EDGE_CH, LID_CH)
     # locating skirt that drops inside the walls, notched around the corner bosses
     ow, od = INNER_W - 2 * LID_CLEAR, INNER_D - 2 * LID_CLEAR
     skirt = prism("skirt", rrect(ow, od, INNER_R, CX + LID_CLEAR, CY + LID_CLEAR), z - SKIRT_H, z + 0.01)
@@ -264,13 +365,22 @@ def build_lid():
     for k, (x, y) in enumerate(boss_xy()):
         boolean(lid, prism(f"hole{k}", circle(SCREW_CLEAR_R, x, y, 24), z - 1, z + LID_T + 1), "DIFFERENCE")
         boolean(lid, prism(f"cb{k}", circle(CBORE_R, x, y, 32), z + LID_T - CBORE_D, z + LID_T + 1), "DIFFERENCE")
+    if ART:
+        top = z + LID_T
+        boolean(lid, art_solid("art_cut", lid_art_loops(), top - ART_D, top + 1), "DIFFERENCE")
     return lid
+
+
+def build_inlay():
+    """The artwork as its own body, exactly filling the lid's recess."""
+    top = BASE_H + LID_T
+    return art_solid("lid-inlay", lid_art_loops(), top - ART_D, top)
 
 
 def build_tray():
     """Open-top tub under the base. The pocket walls run up to the base floor, so the pack is boxed in."""
     z0 = -TRAY_H
-    tray = prism("tray", rrect(OUTER_W, OUTER_D, CORNER_R), z0, 0)
+    tray = slab("tray", OUTER_W, OUTER_D, CORNER_R, z0, 0, EDGE_CH, EDGE_CH)
     boolean(tray, prism("tcav", rrect(INNER_W, INNER_D, INNER_R, CX, CY), z0 + FLOOR, 1), "DIFFERENCE")
 
     # battery pocket, centred
@@ -308,11 +418,14 @@ def build():
     parts = [build_base(), build_lid()]
     if BATTERY_TRAY:
         parts.append(build_tray())
+    if ART:
+        parts.append(build_inlay())
     return parts
 
 
 def export_stl(ob, path, flip=False):
-    """Export one part in its print orientation (lid flipped top-down)."""
+    """Export one part in its print orientation. The lid and its inlay are flipped
+    top-down about the lid's top face, so the two files stay registered."""
     dup = ob.copy()
     dup.data = ob.data.copy()
     bpy.context.scene.collection.objects.link(dup)
@@ -322,8 +435,7 @@ def export_stl(ob, path, flip=False):
         bpy.ops.object.select_all(action="DESELECT")
         dup.select_set(True)
         bpy.ops.object.transform_apply(rotation=True)
-        zmin = min((dup.matrix_world @ v.co).z for v in dup.data.vertices)
-        dup.location.z -= zmin
+        dup.location.z += BASE_H + LID_T
         bpy.ops.object.transform_apply(location=True)
     bpy.ops.object.select_all(action="DESELECT")
     dup.select_set(True)
@@ -337,7 +449,7 @@ if __name__ == "__main__":
     os.makedirs(out, exist_ok=True)
     parts = build()
     for ob in parts:
-        flip = ob.name == "lid"
+        flip = ob.name.startswith("lid")
         nonman, vol, dims = check(ob)
         print(f"[enclosure] {ob.name}: {dims} mm, non-manifold edges={nonman}, solid volume={vol / 1000:.1f} cm3")
         export_stl(ob, os.path.join(out, f"enclosure-{ob.name}.stl"), flip)
