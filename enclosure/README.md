@@ -1,6 +1,6 @@
 # 3D-printed enclosure
 
-This is a two-part, support-free enclosure for the v1.2 board, with the ESP32 DevKit plugged into its sockets. The solar and battery leads come in through PG7 cable glands lined up with the J1 and J2 screw terminals. A USB port in the back wall lines up with the DevKit, so a laptop can read telemetry. There are no jumper wires inside.
+This is a two-part, support-free enclosure for the v1.3 board, with the ESP32 DevKit plugged into its sockets. The solar and battery leads come in through PG7 cable glands lined up with the J1 and J2 screw terminals. A USB port in the back wall lines up with the DevKit, so a laptop can read telemetry. There are no jumper wires inside.
 
 <p align="center">
   <img src="../images/enclosure-hero.png" width="820" alt="Concept render: enclosure wired to a solar panel, battery and laptop">
@@ -9,7 +9,7 @@ This is a two-part, support-free enclosure for the v1.2 board, with the ESP32 De
   <img src="../images/enclosure-exploded.png" width="620" alt="Exploded render showing the board with the DevKit plugged in, and the leads going into the screw terminals">
 </p>
 
-*These are concept renders. The board model is the real KiCad 3D export of v1.2. The laptop screen shows [`render/dashboard.html`](render/dashboard.html) with simulated data, since the firmware isn't written yet.*
+*These are concept renders. The board model is the real KiCad 3D export of v1.3. The laptop screen shows [`render/dashboard.html`](render/dashboard.html) with simulated data, since the firmware isn't written yet.*
 
 ## Files
 
@@ -33,7 +33,7 @@ GitHub shows the STL files in a 3D viewer, so you can rotate the parts in the br
 | Openings | Left wall: solar gland, level with J1. Front wall: battery/load gland, level with J2. Back wall: USB port (13 × 9 mm, fits a moulded plug) and 5 vent slots above the LM2596. |
 | Lid | 4 × M3 screws into corner bosses, with a skirt that locates it inside the walls |
 | Mounting | Two slotted ears for M4 screws or cable ties |
-| Label | "SOLAR MPPT V1.2" debossed into the right wall |
+| Label | "SOLAR MPPT V1.3" debossed into the right wall |
 
 ## Printing
 

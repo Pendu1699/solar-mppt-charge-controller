@@ -1,6 +1,6 @@
 # Design notes
 
-Engineering notes for the solar MPPT charge controller: operating limits, component calculations, and the v1.0 design review that led to v1.1 and v1.2. See the [README](../README.md) for an overview.
+Engineering notes for the solar MPPT charge controller: operating limits, component calculations, and the v1.0 design review that led to v1.1, v1.2 and v1.3. See the [README](../README.md) for an overview.
 
 ## Operating limits
 
@@ -14,27 +14,29 @@ Engineering notes for the solar MPPT charge controller: operating limits, compon
 
 ## Output setpoint vs. digipot code
 
-The LM2596-ADJ regulates its `FB` pin to V<sub>ref</sub> = 1.23 V. R1 (100 kΩ) is the top of the divider. The bottom leg is the MCP4131 between P0A and the grounded wiper P0W:
+The LM2596-ADJ regulates its `FB` pin to V<sub>ref</sub> = 1.23 V. R1 (100 kΩ) is the top of the divider. Since v1.3 the bottom leg is R6 (9.1 kΩ) in series with the MCP4131, wired as a rheostat between P0A and the grounded wiper P0W:
 
 ```
-R_WB(n) = n/128 · 10 kΩ + R_wiper (≈ 75 Ω),   n = 0 … 128
+R_AW(n) = (128 − n)/128 · 10 kΩ + R_wiper (≈ 75 Ω),   n = 0 … 128
 
-V_out(n) = 1.23 V · (1 + 100 kΩ / R_WB(n))
+V_out(n) = 1.23 V · (1 + 100 kΩ / (9.1 kΩ + R_AW(n)))
 ```
 
-| Code n | R<sub>WB</sub> | V<sub>out</sub> |
+| Code n | R<sub>AW</sub> | V<sub>out</sub> |
 |---|---|---|
-| 128 | 10.08 kΩ | 13.4 V |
-| 120 | 9.45 kΩ | 14.3 V |
-| 110 | 8.67 kΩ | 15.4 V |
-| 96 | 7.58 kΩ | 17.5 V |
-| 64 | 5.08 kΩ | 25.5 V |
+| 128 | 75 Ω | 14.6 V (ceiling) |
+| 120 | 0.70 kΩ | 13.8 V |
+| 112 | 1.33 kΩ | 13.0 V |
+| 96 | 2.58 kΩ | 11.8 V |
+| 64 (power-up) | 5.08 kΩ | 9.9 V |
+| 0 | 10.08 kΩ | 7.6 V |
 
 Implications:
 
-- **The lowest output setpoint is about 13.4 V.** That suits 12 V lead-acid and 4S LiFePO₄ charging (13.6–14.6 V) but rules out lower-voltage batteries.
-- **The setpoint response is nonlinear.** Each step is about 0.1 V near 14 V but much larger at low codes. Firmware should clamp `n` to a safe window, for example 100–128, so a runaway perturb-and-observe loop cannot drive the output toward V<sub>in</sub>.
-- **The MCP4131 powers up at mid-scale (n = 64, about 25 V setpoint).** Until firmware writes a code, the converter tries to push the output well above a 12 V battery. In a future revision, add a series resistor or swap R1 and the pot so the default fails low.
+- **The setpoint can't go above about 14.6 V.** R_AW can't fall below the wiper resistance, so R1 and R6 set a hard ceiling. With the LM2596's ±2 % reference tolerance it is 14.3–14.9 V, which suits 12 V lead-acid and 4S LiFePO₄. Firmware should still stop at the battery's own absorption voltage.
+- **The board powers up safe.** The MCP4131 starts at mid-scale (n = 64), about 9.9 V, below a 12 V battery, so the converter does not charge until firmware raises the setpoint. If the pot is unpowered or its terminals go high-impedance, R<sub>AW</sub> rises and the output falls toward the LM2596's minimum. v1.2 and earlier had the pot alone in the bottom leg, which powered up at about 25 V.
+- **Each step near the top is about 0.1 V**, and steps grow larger at low codes. Firmware should clamp `n` to a window, for example 96–128, so a runaway perturb-and-observe loop stays near the battery voltage.
+- v1.2 and earlier versions of this table used R<sub>WB</sub> for the P0A–P0W resistance. The wiper-to-A resistance is R<sub>AW</sub>, which falls as the code rises, so the code numbers in those tables ran the wrong way.
 
 ## MPPT approach
 
@@ -121,9 +123,21 @@ L1 used `L_Axial_L11.0mm_D4.5mm` (Fastron MECC size). A 100 µH axial choke that
 - **F1** was just "Fuse". It is now a 2 A hold / 4 A trip, 33 V 1812 PTC (LUTE 1812L200/33GR, LCSC C18198343). The 33 V rating sets the panel V<sub>oc</sub> limit above.
 - **C1** sees the panel voltage, so it is now rated 50 V, on an 8 × 11.5 mm footprint. **C2** is rated 35 V. Both are low-ESR.
 
+### 10. On-board 5 V supply
+
+**Added in v1.3.** In v1.2 the ESP32, the digipot and both INA226s were powered only from the DevKit's USB. With no laptop plugged in, the digipot was unpowered and the LM2596 setpoint was undefined.
+
+U5 is a TI LMR50410XDBVR (4–36 V in, 1 A, 700 kHz, PFM at light load, LCSC C2841056), wired to the datasheet's 5 V reference design:
+
+- **Input:** `VOUT`, the battery side of the converter, tapped from the 1.5 mm `VOUT` trace by a via and run on B.Cu to C7 (4.7 µF 50 V X7R). The battery keeps it running when the panel is dark. EN is tied to VIN.
+- **Output:** L2 is a 15 µH 6 × 6 mm shielded inductor (Sunlord SWPA6045S150MT, I<sub>sat</sub> 2.7 A). C8 is 22 µF 25 V X5R and C9 a 100 nF bootstrap capacitor. R4/R5 = 100 kΩ / 24 kΩ against the 1.0 V reference gives 1.0 · (1 + 100/24) ≈ 5.17 V.
+- **Load:** `+5V` runs on B.Cu along the bottom and right edges to J3 pin 29, the DevKit's VIN. The DevKit's own AMS1117 makes 3.3 V, which comes back on J3 pin 30 to U2–U4, as before.
+- **USB at the same time:** the DOIT DevKit and most clones have a Schottky diode between USB 5 V and VIN, so the two supplies can't fight. Check yours before plugging in a laptop with the battery connected: with the DevKit unplugged from the board and powered from USB, VIN should read about 4.7 V, not 5.0 V.
+- **Measurement:** U5 draws from `VOUT` before R3, so the output-side INA226 reads the battery's net current (charge current minus the logic draw).
+
 ### Suggested additions
 
-- An on-board 3.3 V supply, either a small buck or LDO from `VOUT`, so the board runs without USB power.
+- ~~An on-board supply, so the board runs without USB power.~~ Done in v1.3: 5 V buck to the DevKit's VIN.
 - TVS diode across the panel input.
 - Wire the INA226 `ALERT` pins to ESP32 GPIOs for hardware over-current trip.
 - Test points on `PANEL_IN`, the switch node, `VOUT`, `FB`, and GND.
