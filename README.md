@@ -189,7 +189,7 @@ The board is set up for JLCPCB's PCB assembly service. `./scripts/export.sh` wri
 | `hardware/fabrication/jlcpcb-bom.csv` | Bill of materials |
 | `hardware/fabrication/jlcpcb-cpl.csv` | Pick-and-place (CPL) |
 
-- **LCSC part numbers** are filled in for the SMD parts that need precise placement: both INA226s, the LM2596, the LMR50410, both inductors, the PTC fuse, and the 0805/1206 resistors and capacitors. For the other rows, use JLCPCB's part search to match the value and footprint, using the MPN column in `bom.csv` as a guide.
+- **LCSC part numbers** are filled in for the SMD parts that need precise placement: both INA226s, the LM2596, the LMR50410, both inductors, the PTC fuse, and the 0805/1206 resistors and capacitors. For the other rows, use JLCPCB's part search to match the value and footprint, using the MPN column in `bom.csv` as a guide. R2 and R3, the 20 mΩ 2512 current shunts, are surface-mount but have no LCSC number yet: match a 20 mΩ, 1 %, 1 W 2512 part there, or solder them by hand.
 - **Through-hole parts** are D1, D2, C1, C2, U2, J1–J4 and the DevKit sockets. Either add JLCPCB's through-hole assembly, or solder them yourself. They're all large and easy to hand-solder.
 - **Check the rotation preview.** JLCPCB's rotation conventions differ from KiCad's for some packages. Make sure every part on their placement preview lines up with its pads (pin 1 of U3 and U4, and the U1 tab, especially) before you confirm the order.
 
